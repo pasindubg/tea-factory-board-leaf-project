@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({ createClient: vi.fn(), objectExists: vi.fn(), 
 vi.mock("@/lib/neon/data-client", () => ({ createNeonClient: mocks.createClient }));
 vi.mock("@/lib/neon/storage", () => ({ objectExists: mocks.objectExists, presignUpload: mocks.presignUpload, neonBucket: vi.fn() }));
 vi.mock("@/lib/profile", () => ({ requireModuleAccess: vi.fn(), requirePageAccess: vi.fn(), requireProfile: vi.fn() }));
+import { POST as stockCommand } from "@/app/api/mobile/command/route";
 import { POST as register } from "@/app/api/mobile/suppliers/route";
 import { POST as upload } from "@/app/api/mobile/supplier-documents/route";
 import { loadMobileRegistrationResource } from "@/lib/list-resource-registry";
@@ -17,6 +18,7 @@ const unassignedLine = "55555555-5555-4555-8555-555555555555";
 const driverId = "66666666-6666-4666-8666-666666666666";
 const otherLine = "33333333-3333-4333-8333-333333333333";
 const supplier = "44444444-4444-4444-8444-444444444444";
+let assignedFlows: string[] | null;
 let role: string, bound: boolean, active: boolean;
 let inserted: Record<string, unknown>[], insertError: unknown;
 let rows: Record<string, Record<string, unknown>[]>;
@@ -32,7 +34,7 @@ function client() {
     rpc: async (name: string) => ({ data: name === "request_uid" ? actor : name === "current_factory_id" ? factory : bound, error: null }),
     from(table: string) {
       const filters: [string, unknown][] = [];
-      const matches = () => (table === "users" ? [{ id: actor, name: "Field user", role, active, factory_id: factory }] : rows[table] ?? [])
+      const matches = () => (table === "users" ? [{ id: actor, name: "Field user", role, active, mobile_flows: assignedFlows, factory_id: factory }] : rows[table] ?? [])
         .filter((row) => filters.every(([key, value]) => Array.isArray(value) ? value.includes(row[key]) : row[key] === value));
       let insertResult: Record<string, unknown> | undefined;
       const query: any = {
@@ -52,7 +54,7 @@ function client() {
 const input = () => ({ id: supplier, line_id: line, name: "New supplier", phone: "0771234567", latitude: 6.9271, longitude: 79.8612 });
 
 beforeEach(() => {
-  vi.clearAllMocks(); role = "driver"; bound = true; active = true; inserted = []; insertError = null;
+  vi.clearAllMocks(); assignedFlows = null; role = "driver"; bound = true; active = true; inserted = []; insertError = null;
   rows = {
     lines: [{ id: line, factory_id: factory, active: true }, { id: otherLine, factory_id: foreign, active: true }, { id: unassignedLine, factory_id: factory, active: true }],
     suppliers: [], drivers: [{ id: driverId, user_id: actor, factory_id: factory, active: true }],
@@ -186,5 +188,25 @@ describe("supplier photo uploads", () => {
     mocks.objectExists.mockResolvedValue(true);
     expect((await upload(request(image()))).status).toBe(403);
     expect(mocks.presignUpload).not.toHaveBeenCalled();
+  });
+});
+
+describe("individual mobile assignments", () => {
+  it("can turn off registration for a driver who still has handovers", async () => {
+    assignedFlows = ["handovers"];
+    expect((await register(request(input()))).status).toBe(403);
+    expect((await loadMobileRegistrationResource(request({}), { key: "field.lines" })).status).toBe(403);
+    expect(inserted).toHaveLength(0);
+  });
+
+  it("grants a manager stock entry only when explicitly configured", async () => {
+    role = "manager";
+    const body = { action: "stock.report.create", id: supplier, grade: "BOP", quantityKg: "24.50" };
+    expect((await stockCommand(request(body))).status).toBe(403);
+    assignedFlows = ["stock"];
+    expect((await stockCommand(request(body))).status).toBe(200);
+    expect(inserted[0]).toMatchObject({ factory_id: factory, reported_by: actor, quantity_kg: "24.50" });
+    assignedFlows = [];
+    expect((await stockCommand(request(body))).status).toBe(403);
   });
 });

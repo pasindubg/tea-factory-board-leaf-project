@@ -8,3 +8,12 @@ body { color: #1c1917; background: #fafaf9; font: 16px system-ui, sans-serif; }
 .network-overlay { position: fixed; z-index: 10000; inset: 0; background: #fafaf9; }
 .network-overlay strong { font-size: 22px; }
 .network-overlay p { margin: 0; color: #57534e; }
+
+.stock-entry { width: min(100%, 30rem); margin: 0 auto; padding: 24px 20px; box-sizing: border-box; overflow-y: auto; }
+.stock-entry h1 { margin: 0 0 24px; font-size: 1.5rem; }
+.stock-entry form, .stock-entry label { display: grid; gap: 8px; }
+.stock-entry form { gap: 20px; }
+.stock-entry input, .stock-entry select, .stock-entry button { padding: 12px; font: inherit; border: 1px solid #a8a29e; border-radius: 8px; background: white; }
+.stock-entry form button { background: #166534; color: white; border: 0; font-weight: 600; }
+.stock-entry form button:disabled { opacity: .55; }
+.stock-entry [role="alert"] { color: #991b1b; }

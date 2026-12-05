@@ -10,7 +10,7 @@ import { AUC, back, writeAudit, stageBankCsv, autoMatchBank } from "./_shared";
 
 // ────────── Bank CSV import & reconciliation (A4) ──────────
 export async function ingestBankCsv(saleId: string, formData: FormData) {
-  const { supabase, profile } = await requireModuleAccess("auction");
+  const { supabase, profile } = await requireModuleAccess("auction", ["auction-sale-detail"]);
   const detail = `${AUC}/${saleId}`;
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) return back(detail, "Choose a bank-statement CSV to upload.");
@@ -23,7 +23,7 @@ export async function ingestBankCsv(saleId: string, formData: FormData) {
 }
 
 export async function confirmBankMatches(saleId: string, importId: string) {
-  const { supabase, profile } = await requireModuleAccess("auction");
+  const { supabase, profile } = await requireModuleAccess("auction", ["auction-sale-detail"]);
   const detail = `${AUC}/documents/${importId}`;
   const matched = await autoMatchBank(supabase, saleId, importId);
   if (!matched.ok) return back(detail, matched.error);
@@ -47,7 +47,7 @@ export async function linkBankCredit(input: {
   confidence: number;
   reason?: string;
 }): Promise<ListMutationResult> {
-  const { supabase, profile } = await requireModuleAccess("auction");
+  const { supabase, profile } = await requireModuleAccess("auction", ["auction-sale-detail"]);
   const confidence = Number(input.confidence);
   if (!Number.isFinite(confidence) || confidence < 0 || confidence > 1) {
     return { ok: false, error: "The displayed match confidence is invalid. Refresh and try again." };

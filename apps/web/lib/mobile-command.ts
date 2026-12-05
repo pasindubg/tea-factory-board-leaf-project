@@ -1,4 +1,5 @@
 import "server-only";
+import { COMMAND_FLOW } from "./user-feature-access";
 import { requireMobileProfile } from "@/lib/neon/mobile-session";
 import { MOBILE_COMMAND_ROLES } from "@/lib/roles";
 import { friendlyError } from "@/lib/errors";
@@ -10,6 +11,7 @@ const actionKeys: Record<Action, string[]> = {
   "supplier.request.create": ["id", "typeKey", "payload", "amount", "note"],
   "supplier.request.acknowledge": ["id"],
   "supplier.messages.read": ["ids"],
+  "stock.report.create": ["id", "grade", "quantityKg"],
   "driver.handover": ["id"],
   "collector.weighing.create": ["id", "supplierId", "weightKg"],
 };
@@ -48,7 +50,7 @@ export async function runMobileCommand(request: Request, input: unknown) {
   }
   const action = input.action as Action;
   if (!onlyMobileKeys(input, ["action", ...actionKeys[action]])) return mobileError("Invalid mobile action details.");
-  const caller = await requireMobileProfile(request, MOBILE_COMMAND_ROLES[action]);
+  const caller = await requireMobileProfile(request, MOBILE_COMMAND_ROLES[action], COMMAND_FLOW[action]);
   if (caller instanceof Response) return caller;
   const { profile, supabase } = caller;
   const id = input.id;
@@ -70,6 +72,22 @@ export async function runMobileCommand(request: Request, input: unknown) {
   }
 
   if (!uuid(id)) return mobileError("Choose a valid record.");
+
+  if (action === "stock.report.create") {
+    const { grade, quantityKg } = input;
+    if (typeof grade !== "string" || !grade.trim() || typeof quantityKg !== "string"
+      || !/^\d{1,8}(?:\.\d{1,2})?$/.test(quantityKg)) return mobileError("Choose a grade and enter a valid quantity in kg.");
+    const result = await supabase.from("tea_stock_reports").insert({
+      id, factory_id: profile.factory_id, grade, quantity_kg: quantityKg, reported_by: profile.id,
+    });
+    if (!result.error) return success();
+    if (result.error.code !== "23505") return mobileError(friendlyError(result.error));
+    const saved = await supabase.from("tea_stock_reports").select("grade,quantity_kg")
+      .eq("id", id).eq("reported_by", profile.id).maybeSingle();
+    if (saved.error) return mobileError(friendlyError(saved.error));
+    return saved.data?.grade === grade && Number(saved.data.quantity_kg) === Number(quantityKg)
+      ? success() : mobileError("This recording already exists with different details.", 409);
+  }
 
   if (action === "driver.handover") {
     if (!caller.deviceBound) return mobileError("Sign in on your registered phone to record a handover.", 403);

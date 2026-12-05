@@ -59,7 +59,7 @@ describe("hybrid mobile commands", () => {
   it("uses the driver role and refuses data changes when the auth gate denies access", async () => {
     mocks.gate.mockResolvedValue(new Response(null, { status: 403 }));
     expect((await command({ action: "driver.handover", id })).status).toBe(403);
-    expect(mocks.gate).toHaveBeenCalledWith(expect.any(Request), ["driver"]);
+    expect(mocks.gate).toHaveBeenCalledWith(expect.any(Request), ["driver"], "handovers");
     expect(write).not.toHaveBeenCalled();
   });
 
@@ -96,5 +96,42 @@ describe("hybrid photo upload", () => {
     expect(mocks.upload).toHaveBeenCalledWith(factory, `${factory}/${id}/photo.jpg`, expect.any(Uint8Array));
     mocks.upload.mockResolvedValue(false);
     expect((await photo(factory)).status).toBe(409);
+  });
+});
+
+describe("mobile tea stock recording", () => {
+  const report = { action: "stock.report.create", id, grade: "BOP", quantityKg: "0" };
+
+  it("accepts an empty stock count and derives its factory and reporter from the gate", async () => {
+    write.mockResolvedValue({ error: null });
+    expect((await command(report)).status).toBe(200);
+    expect(mocks.gate).toHaveBeenCalledWith(expect.any(Request), expect.arrayContaining(["stock_taker"]), "stock");
+    expect(write).toHaveBeenCalledWith({ id, grade: "BOP", quantity_kg: "0", factory_id: factory, reported_by: actor });
+  });
+
+  it("rejects a forged factory, reporter or timestamp", async () => {
+    for (const fields of [{ factory_id: foreign }, { reported_by: supplier }, { reported_at: "2025-01-01" }]) {
+      expect((await command({ ...report, ...fields })).status).toBe(400);
+    }
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it.each(["", "-1", "5.001", "100000000", "NaN"])("rejects invalid weight %s", async quantityKg => {
+    expect((await command({ ...report, quantityKg })).status).toBe(400);
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it("honours the role gate", async () => {
+    mocks.gate.mockResolvedValue(new Response(null, { status: 403 }));
+    expect((await command(report)).status).toBe(403);
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it("acknowledges a replay only for the original reporter and matching values", async () => {
+    write.mockResolvedValue({ error: { code: "23505" } });
+    query.maybeSingle.mockResolvedValueOnce({ data: { grade: "BOP", quantity_kg: "0.00" } });
+    expect((await command(report)).status).toBe(200);
+    expect(query.eq).toHaveBeenCalledWith("reported_by", actor);
+    expect((await command(report)).status).toBe(409);
   });
 });

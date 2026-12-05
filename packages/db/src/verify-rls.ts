@@ -56,6 +56,43 @@ async function main() {
     throw new Error("Seed collector/supplier rows not found — run db:seed (and db:link-auth against cloud) first");
   }
 
+  // Exercise counts and owner-managed access in one rolled-back transaction.
+  const rollback = new Error("rollback stock access fixtures");
+  await sql.begin(async tx => {
+    const grade = "TEST-" + randomUUID();
+    const foreignGrade = "TEST-" + randomUUID();
+    const report = randomUUID();
+    await tx`insert into auction_grades(factory_id,code,name) values
+      (${SEED_IDS.factoryA},${grade},'Test grade'),(${SEED_IDS.factoryB},${foreignGrade},'Other grade')`;
+    await tx`update users set role = 'stock_taker', mobile_flows = null where id = ${collectorAUser.id}`;
+    await tx`select set_config('request.jwt.claims', ${JSON.stringify({ sub: collectorAUser.id, role: "authenticated" })}, true)`;
+    await tx.unsafe("set local role authenticated");
+    await tx`insert into tea_stock_reports(id,factory_id,grade,quantity_kg,reported_by)
+      values (${report},${SEED_IDS.factoryA},${grade},0,${collectorAUser.id})`;
+    const [entry] = await tx`select reported_at = now() as stamped, reported_date =
+      (now() at time zone 'Asia/Colombo')::date as local_day from tea_stock_reports where id = ${report}`;
+    check("stock timestamp and factory day", entry?.stamped && entry.local_day, "zero kg recorded");
+    async function denied(label: string, work: (sp: postgres.TransactionSql) => Promise<unknown>, code: string) {
+      let actual = "allowed";
+      try { await tx.savepoint(work); } catch (err) { actual = (err as { code: string }).code; }
+      check(label, actual === code, actual);
+    }
+    await denied("foreign grade refused", sp => sp`insert into tea_stock_reports(id,factory_id,grade,quantity_kg,reported_by)
+      values(gen_random_uuid(),${SEED_IDS.factoryA},${foreignGrade},5,${collectorAUser.id})`, "42501");
+    await denied("foreign factory refused", sp => sp`insert into tea_stock_reports(id,factory_id,grade,quantity_kg,reported_by)
+      values(gen_random_uuid(),${SEED_IDS.factoryB},${foreignGrade},5,${collectorAUser.id})`, "42501");
+    await tx.unsafe("reset role");
+    await denied("referenced grade retained", sp => sp`delete from auction_grades where factory_id = ${SEED_IDS.factoryA} and code = ${grade}`, "23503");
+    await tx`update users set mobile_flows = '{}' where id = ${collectorAUser.id}`;
+    await tx.unsafe("set local role authenticated");
+    await denied("revoked stock entry refused", sp => sp`insert into tea_stock_reports(id,factory_id,grade,quantity_kg,reported_by)
+      values(gen_random_uuid(),${SEED_IDS.factoryA},${grade},5,${collectorAUser.id})`, "42501");
+    await tx`select set_config('request.jwt.claims', ${JSON.stringify({ sub: ownerB, role: "authenticated" })}, true)`;
+    const foreign = await tx`select id from tea_stock_reports where id = ${report}`;
+    check("other factory cannot read the count", foreign.length === 0, "factory boundary");
+    throw rollback;
+  }).catch(error => { if (error !== rollback) throw error; });
+
   // 1. Factory A owner
   const a = await asUser(ownerA);
   check(

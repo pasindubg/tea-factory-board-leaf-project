@@ -1,7 +1,6 @@
 "use server";
 
-import { requireProfile } from "@/lib/profile";
-import { ALL_WEB_ROLES } from "@/lib/roles";
+import { requireModuleAccess } from "@/lib/profile";
 import { isJobKey, type JobRunState } from "@/lib/background-jobs";
 import { after } from "next/server";
 import { headers } from "next/headers";
@@ -32,7 +31,7 @@ export async function fetchJobRun(jobKey: string): Promise<
   { ok: true; run: JobRunState | null } | { ok: false; error: string }
 > {
   if (!isJobKey(jobKey)) return { ok: false, error: "Unknown background job." };
-  const { supabase, profile } = await requireProfile(ALL_WEB_ROLES);
+  const { supabase, profile } = await requireModuleAccess("background-jobs", ["background-jobs", "auction-data"]);
   const result = await latestJobRun(supabase, profile.factory_id, jobKey);
 
   if (result.ok && result.run) {

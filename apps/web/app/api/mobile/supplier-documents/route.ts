@@ -1,5 +1,6 @@
+import { mobileFlowsFor } from "@/lib/user-feature-access";
 import { NextResponse } from "next/server";
-import { mobileCaller, requireMobileProfile, unauthorized } from "@/lib/neon/mobile-session";
+import { requireMobileProfile } from "@/lib/neon/mobile-session";
 import { createSupplierPhoto, neonBucket, objectExists, presignUpload } from "@/lib/neon/storage";
 import { MOBILE_SUPPLIER_REGISTRATION_ROLES, roleMayRegisterSuppliers, type Role } from "@/lib/roles";
 
@@ -14,7 +15,7 @@ const forbidden = (error: string) => NextResponse.json({ error }, { status: 403 
 // The hosted UI sends compressed JPEGs through the same origin. This keeps
 // bucket CORS and signed URLs out of the browser upload path.
 export async function PUT(request: Request) {
-  const caller = await requireMobileProfile(request, MOBILE_SUPPLIER_REGISTRATION_ROLES);
+  const caller = await requireMobileProfile(request, MOBILE_SUPPLIER_REGISTRATION_ROLES, "registration");
   if (caller instanceof Response) return caller;
   if (!caller.deviceBound) return forbidden("Sign in on your registered phone to upload supplier documents.");
 
@@ -68,7 +69,10 @@ export async function POST(request: Request) {
   }
 
   const office = OFFICE_ROLES.includes(caller.profile.role);
-  if (!office && !(roleMayRegisterSuppliers(caller.profile.role) && caller.deviceBound)) {
+  if (office && caller.profile.role !== "owner" && caller.profile.web_pages != null && !caller.profile.web_pages.includes("suppliers")) {
+    return forbidden("Your account does not have customer access.");
+  }
+  if (!office && !(roleMayRegisterSuppliers(caller.profile.role) && caller.deviceBound && mobileFlowsFor(caller.profile.role, caller.profile.mobile_flows).some(flow => flow.key === "registration"))) {
     return forbidden("This login cannot upload supplier documents from this phone.");
   }
   if (!office && (await objectExists(BUCKET, path))) return forbidden("This document already exists.");
@@ -78,15 +82,17 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const caller = await mobileCaller(request);
-  if (!caller) return unauthorized();
-  if (caller.role !== "owner" && caller.role !== "manager") return forbidden("This login cannot delete supplier documents.");
+  const caller = await requireMobileProfile(request, ["owner", "manager"]);
+  if (caller instanceof Response) return caller;
+  if (caller.profile.role !== "owner" && caller.profile.web_pages != null && !caller.profile.web_pages.includes("suppliers")) {
+    return forbidden("Your account does not have customer access.");
+  }
 
   const body = (await request.json().catch(() => null)) as { paths?: unknown } | null;
   const paths = Array.isArray(body?.paths) ? body.paths.filter((p): p is string => typeof p === "string") : [];
   if (!paths.length) return NextResponse.json({ ok: true });
 
-  const { error } = await neonBucket(BUCKET, caller.factoryId).remove(paths);
+  const { error } = await neonBucket(BUCKET, caller.profile.factory_id).remove(paths);
   if (error) return forbidden(error.message);
   return NextResponse.json({ ok: true });
 }

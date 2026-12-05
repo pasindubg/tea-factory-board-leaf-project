@@ -1,4 +1,5 @@
 import "server-only";
+import { DATA_FLOW, mobileFlowsFor } from "./user-feature-access";
 import { requireMobileProfile } from "@/lib/neon/mobile-session";
 import { MOBILE_DATA_RESOURCE_ROLES } from "@/lib/roles";
 import { dayRange, localDateString } from "@/lib/dates";
@@ -42,9 +43,14 @@ export async function loadMobileAppResource(request: Request, input: unknown) {
   const params = input.params ?? {};
   if (!mobileObject(params) || !onlyMobileKeys(params, resource === "supplier.request-type" ? ["key"] : [])) return mobileError("Invalid resource parameters.");
   if (resource === "supplier.request-type" && (typeof params.key !== "string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(params.key))) return mobileError("Choose a valid request type.");
-  const caller = await requireMobileProfile(request, MOBILE_DATA_RESOURCE_ROLES[resource]);
+  const caller = await requireMobileProfile(request, MOBILE_DATA_RESOURCE_ROLES[resource], DATA_FLOW[resource]);
   if (caller instanceof Response) return caller;
   const { supabase } = caller;
+
+  if (resource === "stock.grades") {
+    const result = await supabase.from("auction_grades").select("code,name").eq("active", true).order("sort_order").order("code");
+    return mobileJson({ rows: rows(result) });
+  }
 
   if (resource.startsWith("supplier.")) {
     const supplier = await linkedMobileSupplier(caller);
@@ -53,7 +59,8 @@ export async function loadMobileAppResource(request: Request, input: unknown) {
       case "supplier.home": {
         const [types, unread] = await Promise.all([
           supabase.from("request_types").select(TYPE_COLUMNS).eq("active", true).order("sort_order"),
-          supabase.from("supplier_messages").select("id", { count: "exact", head: true }).eq("supplier_id", supplier.id).is("read_at", null),
+          mobileFlowsFor(caller.profile.role, caller.profile.mobile_flows).some(flow => flow.key === "messages")
+            ? supabase.from("supplier_messages").select("id", { count: "exact", head: true }).eq("supplier_id", supplier.id).is("read_at", null) : Promise.resolve({ count: 0, error: null }),
         ]);
         if (unread.error) throw new Error(friendlyError(unread.error));
         return mobileJson({ rows: rows(types), unread: unread.count ?? 0 });

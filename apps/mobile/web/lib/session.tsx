@@ -3,7 +3,7 @@ import { getSession, onAuthStateChange, signOut, type AuthSession } from "./auth
 import { mobileRequest } from "./api";
 import type { CollectorRow, LinkedSupplier, Profile } from "./types";
 
-type ProfileData = { profile: Profile; supplier: LinkedSupplier | null; collector: CollectorRow | null };
+type ProfileData = { flows: { key: string; label: string; home: string }[]; profile: Profile; supplier: LinkedSupplier | null; collector: CollectorRow | null };
 type State = Partial<ProfileData> & { session?: AuthSession; error?: string };
 const SessionContext = createContext<(State & {
   loading: boolean;

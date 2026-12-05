@@ -20,10 +20,12 @@ export const users = pgTable(
     phone: text("phone"),
     username: text("username"),
     role: text("role", {
-      enum: ["owner", "manager", "supervisor", "accountant", "collector", "supplier", "driver", "field_officer"],
+      enum: ["owner", "manager", "supervisor", "accountant", "collector", "supplier", "driver", "field_officer", "stock_taker"],
     }).notNull(),
     // The legacy/base role remains the database-RLS authority. This optional
     // named role carries the factory's configurable page/action permissions.
+    webPages: text("web_pages").array(),
+    mobileFlows: text("mobile_flows").array(),
     accessRoleId: uuid("access_role_id").references(() => accessRoles.id, { onDelete: "set null" }),
     // AnyPgColumn annotation breaks the collectors→users→suppliers→collectors
     // type cycle this FK closes (Drizzle's documented circular-reference fix).

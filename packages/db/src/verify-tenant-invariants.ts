@@ -9,6 +9,10 @@ const INTENTIONAL_OMISSIONS: Record<string, { cmds: string[]; why: string }> = {
     cmds: ["DELETE"],
     why: "Internal numbering state is retained so registration numbers are never reused.",
   },
+  tea_stock_reports: {
+    cmds: ["UPDATE", "DELETE"],
+    why: "Each count is a dated observation. Later counts are separate records.",
+  },
   weighings: {
     cmds: ["UPDATE", "DELETE"],
     why: "Intake is an immutable audit trail; corrections are new rows, never edits.",
@@ -72,7 +76,7 @@ async function main() {
         WHERE col.table_schema = 'public' AND col.table_name = f.relname
           AND col.column_name = 'factory_id' AND col.is_nullable = 'YES'
       ) AS fid_nullable,
-      coalesce(array_agg(DISTINCT p.cmd) FILTER (WHERE p.cmd IS NOT NULL), '{}') AS cmds,
+      coalesce(array_agg(DISTINCT p.cmd) FILTER (WHERE p.permissive = 'PERMISSIVE'), '{}') AS cmds,
       coalesce(array_agg(p.policyname) FILTER (
         WHERE p.policyname IS NOT NULL
           AND p.permissive = 'PERMISSIVE'

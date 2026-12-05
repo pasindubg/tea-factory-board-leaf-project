@@ -6,7 +6,8 @@ export type Role =
   | "collector"
   | "supplier"
   | "driver"
-  | "field_officer";
+  | "field_officer"
+  | "stock_taker";
 
 export type Profile = {
   id: string;

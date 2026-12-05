@@ -16,7 +16,7 @@ export const accessRoles = pgTable(
     key: text("key").notNull(),
     name: text("name").notNull(),
     baseRole: text("base_role", {
-      enum: ["owner", "manager", "supervisor", "accountant", "collector", "supplier", "driver", "field_officer"],
+      enum: ["owner", "manager", "supervisor", "accountant", "collector", "supplier", "driver", "field_officer", "stock_taker"],
     }).notNull(),
     systemRole: boolean("system_role").default(false).notNull(),
     active: boolean("active").default(true).notNull(),

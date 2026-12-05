@@ -9,7 +9,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const invalid = (error: string, status = 400) => NextResponse.json({ error }, { status });
 
 export async function POST(request: Request) {
-  const caller = await requireMobileProfile(request, MOBILE_SUPPLIER_REGISTRATION_ROLES);
+  const caller = await requireMobileProfile(request, MOBILE_SUPPLIER_REGISTRATION_ROLES, "registration");
   if (caller instanceof Response) return caller;
   if (!caller.deviceBound) return invalid("Sign in on your registered phone to register suppliers.", 403);
   const input = await request.json().catch(() => null) as Record<string, unknown> | null;

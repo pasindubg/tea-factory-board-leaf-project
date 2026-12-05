@@ -562,10 +562,13 @@ export type ListSearchStateRow = {
   canManageLocks: boolean;
 };
 
+export type TeaStockReportRow = { id: string; reportedAt: string; reportedDate: string; grade: string; quantityKg: number; reporter: string };
+
 export type ListResourceContracts = {
   "auction.brokers": { params: undefined; row: AuctionBrokerListRow };
   "auction.marks": { params: undefined; row: AuctionMarkListRow };
   "auction.broker-rates": { params: undefined; row: AuctionBrokerRateListRow };
+  "stock.reports": { params: undefined; row: TeaStockReportRow };
   "auction.grades": { params: undefined; row: AuctionGradeListRow };
   "auction.invoice-prefixes": { params: undefined; row: AuctionInvoicePrefixListRow };
   "auction.prefix-approvals": { params: undefined; row: AuctionPrefixExceptionListRow };
@@ -610,6 +613,7 @@ export const LIST_RESOURCE_KEYS = [
   "auction.brokers",
   "auction.marks",
   "auction.broker-rates",
+  "stock.reports",
   "auction.grades",
   "auction.invoice-prefixes",
   "auction.prefix-approvals",

@@ -4,7 +4,7 @@ import type { createClient } from "@/lib/supabase/server";
 import { MODULES, pagesForModule, type ModuleDef, type Role } from "@/lib/roles";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
-type Profile = { role: string; access_role_id: string | null };
+type Profile = { role: string; access_role_id: string | null; web_pages?: string[] | null; access_role_custom?: boolean };
 
 /**
  * The navigation destinations a signed-in user may reach.
@@ -26,13 +26,14 @@ type Profile = { role: string; access_role_id: string | null };
  * the sidebar had correctly hidden.
  */
 export async function visibleModules(supabase: Supabase, profile: Profile): Promise<ModuleDef[]> {
-  const [{ data: overrides }, { data: pagePermissions }] = await Promise.all([
+  const [{ data: overrides, error: overrideError }, { data: pagePermissions, error: permissionError }] = await Promise.all([
     supabase.from("module_permissions").select("module_key, allowed_roles"),
     profile.access_role_id
       ? supabase.from("role_page_permissions").select("page_key, can_view").eq("role_id", profile.access_role_id)
-      : Promise.resolve({ data: [] }),
+      : Promise.resolve({ data: [], error: null }),
   ]);
 
+  if (overrideError || permissionError) throw new Error("Could not load page permissions.");
   const overrideMap = Object.fromEntries(
     (overrides ?? []).map((row) => [row.module_key, row.allowed_roles as string[]]),
   );
@@ -44,6 +45,12 @@ export async function visibleModules(supabase: Supabase, profile: Profile): Prom
     if (mod.visibleInNavigation === false) return false;
     if (profile.role === "owner") return true;
     if (!mod.roles.includes(profile.role as Role)) return false;
+    if (profile.web_pages != null) {
+      if (!profile.web_pages.includes(mod.key)) return false;
+      if (!profile.access_role_custom) return true;
+    }
+    // Overview uses the module default even for a custom role, as does its page gate.
+    if (mod.key === "overview") return (overrideMap[mod.key] ?? [...mod.roles]).includes(profile.role);
     const pageKey = pagesForModule(mod.key)[0]?.key;
     if (profile.access_role_id) return pageKey ? pagePermissionMap.get(pageKey) === true : false;
     const allowed: string[] = overrideMap[mod.key] ?? [...mod.roles];

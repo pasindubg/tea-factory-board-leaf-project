@@ -23,6 +23,7 @@ export type LovOption = {
 export type LovSourceKey =
   | "auction.brokers"
   | "auction.marks"
+  | "stock.grades"
   | "auction.grades"
   | "auction.buyers"
   | "auction.warehouses"
@@ -36,6 +37,7 @@ export type LovSourceKey =
 export const LOV_SOURCE_KEYS = [
   "auction.brokers",
   "auction.marks",
+  "stock.grades",
   "auction.grades",
   "auction.buyers",
   "auction.warehouses",

@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { SessionProvider, useSession } from "@/lib/session";
 import Login from "@/app/login";
 import { SignOutButton } from "@/components/SignOutButton";
+import Stock from "@/app/(stock)/home";
 import Driver from "@/app/(driver)/home";
 import Lines from "@/app/(field)/lines";
 import Customers from "@/app/(field)/line/[id]/index";
@@ -18,6 +19,7 @@ import { NetworkBoundary } from "./network";
 import "./shell.css";
 
 const routes: Record<string, { screen: ComponentType; label?: string }> = {
+  "/(stock)/home": { screen: Stock },
   "/(driver)/home": { screen: Driver },
   "/(field)/lines": { screen: Lines },
   "/(field)/line": { screen: Customers, label: "Customers" },
@@ -33,7 +35,7 @@ const routes: Record<string, { screen: ComponentType; label?: string }> = {
 function FieldApp() {
   const route = useRoute();
   const router = useRouter();
-  const { loading, profile, collector, error, reloadProfile } = useSession();
+  const { loading, profile, flows = [], error, reloadProfile } = useSession();
   if (loading) return <div className="notice" role="status">Signing in…</div>;
   if (error) return (
     <div className="notice" role="alert">
@@ -43,14 +45,15 @@ function FieldApp() {
     </div>
   );
   if (!profile) return route === "/login" ? <Login /> : <Redirect href="/login" />;
-  const area = { driver: "driver", field_officer: "field", supplier: "supplier", collector: "app" }[profile.role as string];
-  if (!area || (area === "app" && !collector)) {
-    return <div className="notice"><p>This account is not set up for the field app.</p><SignOutButton /></div>;
-  }
-  const home = `/(${area})/${area === "field" ? "lines" : "home"}`;
+  const home = flows[0]?.home;
+  if (!home) return <div className="notice"><p>No mobile flows are enabled for this account.</p><SignOutButton /></div>;
   const path = route.split("?")[0];
-  const inField = path.startsWith("/(field)/");
-  if (!path.startsWith(`/(${area})/`) && !(area === "driver" && inField)) return <Redirect href={home} />;
+  const flowKey = path.startsWith("/(field)/") ? "registration"
+    : path === "/(supplier)/messages" ? "messages"
+    : path.startsWith("/(supplier)/") ? "requests"
+    : path.startsWith("/(app)/") ? "intake"
+    : path.startsWith("/(driver)/") ? "handovers" : path.startsWith("/(stock)/") ? "stock" : null;
+  if (!flows.some(flow => flow.key === flowKey)) return <Redirect href={home} />;
   const line = /^\/\(field\)\/line\/[a-f0-9-]+(?:\/new)?$/i.test(path);
   if (line && path.endsWith("/new")) {
     const params = new URLSearchParams(route.split("?")[1]);
@@ -62,12 +65,18 @@ function FieldApp() {
   const Screen = match.screen;
   return (
     <>
-      {match.label && <header className="mobile-bar">
+      {path === "/(supplier)/messages" && path === home && <SignOutButton />}
+      {match.label && path !== home && <header className="mobile-bar">
         <button onClick={() => router.replace(line ? "/(field)/lines" : home)} aria-label="Back">‹</button>
         <strong>{match.label}</strong>
       </header>}
+      {flows.length > 1 && <nav className="mobile-bar" aria-label="Mobile flows">
+        <select aria-label="Switch flow" value={flowKey ?? ""} onChange={e => router.replace(flows.find(f => f.key === e.target.value)!.home)}>
+          {flows.map(f => <option key={f.key} value={f.key}>{f.label}</option>)}
+        </select>
+      </nav>}
       <main className="mobile-content"><Screen key={path} /></main>
-      {area === "app" && <nav className="mobile-bar" aria-label="Collector">
+      {flowKey === "intake" && <nav className="mobile-bar" aria-label="Collector">
         <button onClick={() => router.push("/(app)/home")}>Home</button>
         <button onClick={() => router.push("/(app)/weigh")}>Weigh</button>
         <button onClick={() => router.push("/(app)/records")}>Today</button>

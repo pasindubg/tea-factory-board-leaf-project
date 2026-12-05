@@ -44,7 +44,7 @@ export async function loadMobileRegistrationResource(request: Request, input: un
     ? parseNoListParams(candidate.params)
     : parseUuidListParams(candidate.params, "lineId");
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
-  const caller = await requireMobileProfile(request, MOBILE_SUPPLIER_REGISTRATION_ROLES);
+  const caller = await requireMobileProfile(request, MOBILE_SUPPLIER_REGISTRATION_ROLES, "registration");
   if (caller instanceof Response) return caller;
   if (!caller.deviceBound) return NextResponse.json({ error: "Sign in on your registered phone to view supplier registration." }, { status: 403 });
   const { supabase } = caller;
@@ -92,6 +92,7 @@ type ResourceLoader = (
 ) => Promise<ListRefreshResult<unknown>>;
 
 type ResourceDefinition = {
+  sharedFlows?: readonly string[] | ((params: ResourceParams) => readonly string[]);
   moduleKey: string | null;
   parse: (input: unknown) => { ok: true; value: ResourceParams } | { ok: false; error: string };
   /**
@@ -629,7 +630,7 @@ export const resources: Record<ListResourceKey, ResourceDefinition> = {
     },
   },
   "users.staff-directory": {
-    moduleKey: null,
+    moduleKey: "personal-settings",
     parse: parseNoParams,
     async load({ supabase }) {
       const { data, error } = await supabase.rpc("list_visible_staff_profiles");
@@ -975,7 +976,7 @@ export const resources: Record<ListResourceKey, ResourceDefinition> = {
     },
   },
   "users.devices": {
-    moduleKey: "users",
+    moduleKey: "user-devices",
     parse: parseNoParams,
     async load({ supabase }) {
       const { data, error } = await supabase
@@ -1132,6 +1133,7 @@ export const resources: Record<ListResourceKey, ResourceDefinition> = {
   },
   "auction.brokers": {
     moduleKey: "auction",
+    sharedFlows: ["auction-registry", "auction-dispatch-detail"],
     parse: parseNoParams,
     search: { columns: {
     } },
@@ -1145,6 +1147,7 @@ export const resources: Record<ListResourceKey, ResourceDefinition> = {
   },
   "auction.dispatches": {
     moduleKey: "auction",
+    sharedFlows: ["auction-sales", "auction-dispatch-detail", "auction-invoice-overview", "auction-sale-detail"],
     parse: parseNoParams,
     search: {
       columns: {
@@ -1207,6 +1210,7 @@ export const resources: Record<ListResourceKey, ResourceDefinition> = {
   },
   "auction.physical-dispatches": {
     moduleKey: "auction",
+    sharedFlows: ["auction-bundled-dispatch-details", "auction-sales"],
     parse: parseNoParams,
     search: {
       columns: {
@@ -1267,6 +1271,7 @@ export const resources: Record<ListResourceKey, ResourceDefinition> = {
   // of only filtering whatever rows were fetched once at initial render.
   "auction.sales-side-list": {
     moduleKey: "auction",
+    sharedFlows: ["auction-sale-detail", "auction-sales"],
     parse: parseNoParams,
     async load({ supabase }) {
       const [{ data: dispatches, error: dispatchError }, { data: lots, error: lotError }] = await Promise.all([
@@ -1342,6 +1347,7 @@ export const resources: Record<ListResourceKey, ResourceDefinition> = {
   // the same helper the per-sale Documents tab uses, so the two never drift.
   "auction.documents-side-list": {
     moduleKey: "auction",
+    sharedFlows: ["auction-documents", "auction-sale-detail"],
     parse: parseNoParams,
     async load({ supabase }) {
       const [{ data: docs, error: docsError }, { data: dispatches, error: dispatchError }] = await Promise.all([
@@ -1399,6 +1405,7 @@ export const resources: Record<ListResourceKey, ResourceDefinition> = {
   },
   "auction.eligible-broker-invoices": {
     moduleKey: "auction",
+    sharedFlows: ["auction-bundled-dispatch-details"],
     parse: parseNoParams,
     async load({ supabase }) {
       const { data, error } = await supabase
@@ -1425,6 +1432,7 @@ export const resources: Record<ListResourceKey, ResourceDefinition> = {
   },
   "auction.dispatch-lots": {
     moduleKey: "auction",
+    sharedFlows: ["auction-invoice-overview", "auction-dispatch-detail", "auction-bundled-dispatch-details"],
     parse: parseSaleParams,
     async load({ supabase, profile }, params) {
       const saleId = params.saleId as string;
@@ -1538,6 +1546,7 @@ export const resources: Record<ListResourceKey, ResourceDefinition> = {
   },
   "auction.reprint-overview": {
     moduleKey: "auction",
+    sharedFlows: ["auction-reprints"],
     parse: parseNoParams,
     async load({ supabase }) {
       const { data, error } = await supabase
@@ -1563,6 +1572,7 @@ export const resources: Record<ListResourceKey, ResourceDefinition> = {
   // auction_sales.selling_mark_id) and are not interchangeable.
   "auction.invoice-overview": {
     moduleKey: "auction",
+    sharedFlows: params => params.dispatchId ? ["auction-invoice-overview", "auction-bundled-dispatch-details"] : ["auction-invoice-overview"],
     parse: parseOptionalDispatchParams,
     async load({ supabase }, params) {
       // Every row, including the earlier-sale rows of a re-printed invoice —
@@ -1687,6 +1697,7 @@ export const resources: Record<ListResourceKey, ResourceDefinition> = {
   },
   "auction.marks": {
     moduleKey: "auction",
+    sharedFlows: ["auction-registry", "auction-dispatch-detail"],
     parse: parseNoParams,
     search: { columns: {
     } },
@@ -1700,6 +1711,7 @@ export const resources: Record<ListResourceKey, ResourceDefinition> = {
   },
   "auction.broker-rates": {
     moduleKey: "auction",
+    sharedFlows: ["auction-registry"],
     parse: parseNoParams,
     async load({ supabase }) {
       const { data, error } = await supabase
@@ -1710,8 +1722,31 @@ export const resources: Record<ListResourceKey, ResourceDefinition> = {
       return { ok: true, rows: rateListRows((data ?? []) as unknown as Record<string, unknown>[]) };
     },
   },
+  "stock.reports": {
+    moduleKey: "stock-reports",
+    parse: parseNoParams,
+    search: { freeTextColumns: ["grade"], columns: {
+      grade: { column: "grade", mode: "equals" },
+      reportedDate: { column: "reported_date", mode: "equals" },
+      quantityKg: { column: "quantity_kg", mode: "equals" },
+      reporter: { column: "users.name", mode: "contains", embed: "users" },
+    } },
+    async load({ supabase }, _params, search) {
+      const query = search.apply(supabase.from("tea_stock_reports")
+        .select("id, grade, quantity_kg, reported_at, reported_date, users!inner(name)"));
+      const { data, error } = await applyListPage(query.order("reported_at", { ascending: false }).order("id"), search.page);
+      if (error) return { ok: false, error: friendlyError(error) };
+      const { rows, hasMore } = splitPage(data ?? [], search.page.limit);
+      return { ok: true, hasMore, rows: rows.map((row) => ({
+        id: row.id, grade: row.grade, quantityKg: Number(row.quantity_kg),
+        reportedAt: row.reported_at, reportedDate: row.reported_date,
+        reporter: (row.users as unknown as { name: string }).name,
+      })) };
+    },
+  },
   "auction.grades": {
     moduleKey: "auction",
+    sharedFlows: ["auction-settings"],
     parse: parseNoParams,
     async load({ supabase }) {
       const [{ data: grades, error }, { data: aliases, error: aliasError }] = await Promise.all([
@@ -1740,6 +1775,7 @@ export const resources: Record<ListResourceKey, ResourceDefinition> = {
   },
   "auction.invoice-prefixes": {
     moduleKey: "auction",
+    sharedFlows: ["auction-invoice-prefixes"],
     parse: parseNoParams,
     search: {
       columns: { createdAt: { column: "created_at", mode: "day" } },
@@ -1768,6 +1804,7 @@ export const resources: Record<ListResourceKey, ResourceDefinition> = {
   },
   "auction.prefix-approvals": {
     moduleKey: "auction",
+    sharedFlows: ["auction-prefix-approvals"],
     parse: parseNoParams,
     async load({ supabase }) {
       const [{ data, error }, { data: prefixRows, error: prefixError }] = await Promise.all([
@@ -1811,6 +1848,7 @@ export const resources: Record<ListResourceKey, ResourceDefinition> = {
   },
   "auction.warehouses": {
     moduleKey: "auction",
+    sharedFlows: ["auction-warehouses", "auction-bundled-dispatch-details"],
     parse: parseNoParams,
     search: {},
     async load({ supabase }, _params, search) {
@@ -1823,6 +1861,7 @@ export const resources: Record<ListResourceKey, ResourceDefinition> = {
   },
   "auction.broker-grade-thresholds": {
     moduleKey: "auction",
+    sharedFlows: ["auction-settings"],
     parse: parseNoParams,
     async load({ supabase }) {
       const [{ data: brokers, error: brokerError }, { data: grades, error: gradeError }, { data: thresholds, error: thresholdError }] = await Promise.all([
@@ -1852,6 +1891,7 @@ export const resources: Record<ListResourceKey, ResourceDefinition> = {
   },
   "auction.sale-lines": {
     moduleKey: "auction",
+    sharedFlows: ["auction-sale-detail"],
     parse: parseSaleParams,
     async load({ supabase, profile }, params) {
       const saleId = params.saleId as string;
@@ -2058,7 +2098,7 @@ export async function loadListResource<Key extends ListResourceKey>(
   if (!parsed.ok) return { ok: false, error: parsed.error };
 
   const context = definition.moduleKey
-    ? await requireModuleAccess(definition.moduleKey)
+    ? await requireModuleAccess(definition.moduleKey, typeof definition.sharedFlows === "function" ? definition.sharedFlows(parsed.value) : definition.sharedFlows)
     : await requireProfile(ALL_WEB_ROLES);
 
   // The synthetic search-state resource doesn't itself need restore/merge —

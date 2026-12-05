@@ -44,6 +44,14 @@ describe("applyListFilters column-type modes", () => {
     expect(calls).toEqual(["eq(active,true)"]);
   });
 
+  it("preserves the exact decimal in stock quantity searches", () => {
+    const { q, calls } = spy();
+    applyListFilters(q, { quantityKg: "12.50" }, { columns: { quantityKg: { column: "quantity_kg", mode: "equals" } } });
+    expect(calls).toEqual(["eq(quantity_kg,12.50)"]);
+    expect(filterRowsByCriteria([{ quantityKg: 12.5 }, { quantityKg: 12 }], { quantityKg: "12.50" }))
+      .toEqual([{ quantityKg: 12.5 }]);
+  });
+
   it("expands a day-mode timestamp column into a half-open day range", () => {
     // eq('collected_at','2026-06-22') matches midnight only and silently
     // returns nothing — this range is what makes a date search actually work.

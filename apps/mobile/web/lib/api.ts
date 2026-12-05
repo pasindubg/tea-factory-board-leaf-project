@@ -23,6 +23,7 @@ export async function loadMobileResource<T>(resource: MobileRegistrationResource
 }
 
 type MobileReadResource =
+  | "stock.grades"
   | "supplier.home"
   | "supplier.request-type"
   | "supplier.requests"
@@ -32,6 +33,7 @@ type MobileReadResource =
   | "collector.weighings";
 
 type MobileCommand =
+  | { action: "stock.report.create"; id: string; grade: string; quantityKg: string }
   | { action: "supplier.request.create"; id: string; typeKey: string; payload: Record<string, string | boolean>; amount: string | null; note: string | null }
   | { action: "supplier.request.acknowledge" | "driver.handover"; id: string }
   | { action: "supplier.messages.read"; ids: string[] }

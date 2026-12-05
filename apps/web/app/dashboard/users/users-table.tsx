@@ -5,6 +5,8 @@ import type { ListDefinition } from "@/components/list-controls";
 import { SubmitButton } from "@/components/submit-button";
 import type { AccessRoleListRow, UserAccountListRow } from "@/lib/list-resources";
 import { ROLE_LABELS } from "@/lib/roles";
+import { FeatureAccessForm } from "./feature-access-form";
+import { saveUserAccess } from "./feature-access-actions";
 import { createUser, removeUser, resetUserPassword, setUserActive } from "./actions";
 
 const roleBadge: Record<string, string> = {
@@ -130,6 +132,16 @@ export function UsersTable({
         ),
       }}
       commands={[
+        {
+          id: "access", label: "Configure access",
+          disabled: ({ selectedRows }) => selectedRows.length !== 1,
+          panel: {
+            title: ({ selectedRows }) => `Configure access for ${selectedRows[0]?.name}`,
+            action: (data, { selectedRows }) => saveUserAccess(selectedRows[0].id, data),
+            render: ({ action, close, command }) => <FeatureAccessForm key={command.selectedRows[0].id}
+              id={command.selectedRows[0].id} action={action} close={close} />,
+          },
+        },
         {
           id: "active",
           label: ({ selectedRows }) => selectedRows[0]?.active ? "Deactivate" : "Activate",

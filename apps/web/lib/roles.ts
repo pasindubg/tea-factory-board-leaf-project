@@ -9,13 +9,15 @@ export type Role =
   | "collector"
   | "supplier"
   | "driver"
-  | "field_officer";
+  | "field_officer"
+  | "stock_taker";
 
 export const ALL_WEB_ROLES: readonly Role[] = ["owner", "manager", "supervisor", "accountant", "collector"];
 export const MANAGEMENT_ROLES: readonly Role[] = ["owner", "manager"];
 export const MOBILE_SUPPLIER_REGISTRATION_ROLES: readonly Role[] = ["field_officer", "driver"];
-export const MOBILE_APP_ROLES: readonly Role[] = [...ALL_WEB_ROLES, "supplier", "driver", "field_officer"];
+export const MOBILE_APP_ROLES: readonly Role[] = [...ALL_WEB_ROLES, "supplier", "driver", "field_officer", "stock_taker"];
 export const MOBILE_DATA_RESOURCE_ROLES = {
+  "stock.grades": MOBILE_APP_ROLES,
   "supplier.home": ["supplier"],
   "supplier.request-type": ["supplier"],
   "supplier.requests": ["supplier"],
@@ -25,6 +27,7 @@ export const MOBILE_DATA_RESOURCE_ROLES = {
   "collector.weighings": ["collector"],
 } as const satisfies Record<string, readonly Role[]>;
 export const MOBILE_COMMAND_ROLES = {
+  "stock.report.create": MOBILE_APP_ROLES,
   "supplier.request.create": ["supplier"],
   "supplier.request.acknowledge": ["supplier"],
   "supplier.messages.read": ["supplier"],
@@ -38,7 +41,7 @@ export function roleMayRegisterSuppliers(role: string | null | undefined) {
 // `field_officer` is mobile-only: it has no PAGE_DEFINITIONS entry, so a role
 // built on it reaches no web page. It is listed here so owners can create the
 // login at all.
-export const CUSTOMIZABLE_BASE_ROLES: readonly Role[] = ["manager", "supervisor", "accountant", "collector", "field_officer", "driver"];
+export const CUSTOMIZABLE_BASE_ROLES: readonly Role[] = ["manager", "supervisor", "accountant", "collector", "field_officer", "driver", "stock_taker"];
 
 export const ROLE_LABELS: Record<Role, string> = {
   owner: "Owner",
@@ -48,6 +51,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   collector: "Collector",
   supplier: "Supplier",
   driver: "Driver",
+  stock_taker: "Stock taker",
   field_officer: "Field officer",
 };
 
@@ -73,6 +77,7 @@ export type ModuleDef = {
 // PAGE_DEFINITIONS, which is the source of truth for custom-role permissions.
 export const MODULES: readonly ModuleDef[] = [
   { key: "overview", href: "/dashboard", label: "Overview", roles: ["owner", "manager", "supervisor", "accountant"], entitlement: "leaf-handling" },
+  { key: "stock-reports", href: "/dashboard/stock-reports", label: "Tea stock recordings", roles: ["owner", "manager", "supervisor", "accountant"], entitlement: "production", group: "Dispatch Handling" },
   { key: "weighings", href: "/dashboard/weighings", label: "Weighings", roles: ALL_WEB_ROLES, entitlement: "leaf-handling", group: "Leaf Handling" },
   { key: "suppliers", href: "/dashboard/suppliers", label: "Customers", roles: ["owner", "manager", "supervisor", "accountant"], entitlement: "leaf-handling", group: "Leaf Handling" },
   { key: "collectors", href: "/dashboard/collectors", label: "Collectors", roles: ["owner", "manager", "supervisor"], entitlement: "leaf-handling", group: "Leaf Handling" },
@@ -128,6 +133,7 @@ export const PAGE_DEFINITIONS: readonly PageDef[] = [
   page("auction-data", "Auction data reset & import", "/dashboard/blm-cloud/auction-data", "BLM Cloud", "auction-data", ["owner"]),
   // Go-live tooling: wipes auction transactions and loads the factory's
   // historic dispatch book. Owner only — it is destructive and one-off.
+  page("stock-reports", "Tea stock recordings", "/dashboard/stock-reports", "Dispatch Handling", "stock-reports", ["owner", "manager", "supervisor", "accountant"]),
   page("weighings", "Weighings", "/dashboard/weighings", "Leaf Handling", "weighings", ALL_WEB_ROLES),
   page("weighings-new", "New weighing", "/dashboard/weighings/new", "Leaf Handling", "weighings", ALL_WEB_ROLES),
   page("suppliers", "Customers", "/dashboard/suppliers", "Leaf Handling", "suppliers", ["owner", "manager", "supervisor", "accountant"]),

@@ -1,4 +1,5 @@
 import "server-only";
+import { mobileFlowsFor, type MobileFlow } from "../user-feature-access";
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createNeonClient } from "./data-client";
@@ -42,9 +43,9 @@ export async function mobileProfileForToken(
   if (identity.error || factory.error || !identity.data || !factory.data) return unauthorized();
   const supabase = withTenantDataScope(db, { factoryId: String(factory.data), actorUserId: String(identity.data) });
   const { data, error } = await supabase.from("users")
-    .select("id, name, role, factory_id, supplier_id, active").eq("id", String(identity.data)).maybeSingle();
+    .select("id, name, role, factory_id, supplier_id, mobile_flows, web_pages, active").eq("id", String(identity.data)).maybeSingle();
   if (error || !data) return unauthorized();
-  const profile = data as { id: string; name: string; role: Role; factory_id: string; supplier_id: string | null; active: boolean | null };
+  const profile = data as { id: string; name: string; role: Role; web_pages?: string[] | null; mobile_flows?: string[] | null; factory_id: string; supplier_id: string | null; active: boolean | null };
   if (profile.active === false || !allowedRoles.includes(profile.role)) {
     return NextResponse.json({ error: "This account cannot perform this mobile operation." }, { status: 403 });
   }
@@ -55,7 +56,7 @@ export async function mobileProfileForToken(
 }
 
 /** Domain requests from drivers and field officers require an active session on this phone. */
-export async function requireMobileProfile(request: Request, allowedRoles: readonly Role[]) {
+export async function requireMobileProfile(request: Request, allowedRoles: readonly Role[], flow?: MobileFlow) {
   const token = bearer(request);
   if (!token) return unauthorized();
   const caller = await mobileProfileForToken(token, allowedRoles,
@@ -63,6 +64,9 @@ export async function requireMobileProfile(request: Request, allowedRoles: reado
     request.headers.get("x-mobile-session-proof") ?? undefined);
   if (caller instanceof Response) return caller;
   if (roleMayRegisterSuppliers(caller.profile.role) && !caller.deviceBound) return unauthorized();
+  if (flow && !mobileFlowsFor(caller.profile.role, caller.profile.mobile_flows).some(item => item.key === flow)) {
+    return NextResponse.json({ error: "Your account does not have access to this mobile flow." }, { status: 403 });
+  }
   return caller;
 }
 

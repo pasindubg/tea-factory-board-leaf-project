@@ -42,7 +42,7 @@ function invoiceKeys(row: { invoice_no?: string | null; lot_invoices?: { invoice
 
 // ---------- Acknowledgement (① catalogue & reconcile) ----------
 export async function ingestAcknowledgement(saleId: string, formData: FormData) {
-  const { supabase, profile } = await requireModuleAccess("auction");
+  const { supabase, profile } = await requireModuleAccess("auction", ["auction-sale-detail", "auction-documents"]);
   const file = formData.get("file");
   const text = await extractPdf(file);
   if (text === null) return { error: "Choose a valid Acknowledgement PDF to upload." };
@@ -64,7 +64,7 @@ export async function ingestAcknowledgement(saleId: string, formData: FormData) 
 }
 
 export async function confirmAcknowledgement(importId: string, saleId: string) {
-  const { supabase, profile } = await requireModuleAccess("auction");
+  const { supabase, profile } = await requireModuleAccess("auction", ["auction-sale-detail", "auction-documents"]);
   const detail = await saleDetailPath(supabase, profile.factory_id, saleId);
   const outOfOrder = await documentOrderBlockedReason(supabase, profile.factory_id, saleId, "acknowledgement");
   if (outOfOrder) return back(`${AUC}/documents/${importId}`, outOfOrder);
@@ -374,7 +374,7 @@ export async function confirmAcknowledgement(importId: string, saleId: string) {
 
 // ---------- Valuation (② valuation ↔ realised) ----------
 export async function ingestValuation(saleId: string, formData: FormData) {
-  const { supabase, profile } = await requireModuleAccess("auction");
+  const { supabase, profile } = await requireModuleAccess("auction", ["auction-sale-detail", "auction-documents"]);
   const file = formData.get("file");
   const text = await extractPdf(file);
   if (text === null) return { error: "Choose a valid Valuation PDF to upload." };
@@ -396,7 +396,7 @@ export async function ingestValuation(saleId: string, formData: FormData) {
 }
 
 export async function confirmValuation(importId: string, saleId: string) {
-  const { supabase, profile } = await requireModuleAccess("auction");
+  const { supabase, profile } = await requireModuleAccess("auction", ["auction-sale-detail", "auction-documents"]);
   const detail = await saleDetailPath(supabase, profile.factory_id, saleId);
   const outOfOrder = await documentOrderBlockedReason(supabase, profile.factory_id, saleId, "valuation");
   if (outOfOrder) return back(`${AUC}/documents/${importId}`, outOfOrder);
@@ -441,7 +441,7 @@ export async function confirmValuation(importId: string, saleId: string) {
 
 // ---------- Sellers Contract (sale lines, settlements, VAT — A3) ----------
 export async function ingestContract(saleId: string, formData: FormData) {
-  const { supabase, profile } = await requireModuleAccess("auction");
+  const { supabase, profile } = await requireModuleAccess("auction", ["auction-sale-detail", "auction-documents"]);
   const file = formData.get("file");
   const text = await extractPdf(file);
   if (text === null) return { error: "Choose a valid Sellers Contract PDF to upload." };
@@ -463,7 +463,7 @@ export async function ingestContract(saleId: string, formData: FormData) {
 }
 
 export async function confirmContract(importId: string, saleId: string) {
-  const { supabase, profile } = await requireModuleAccess("auction");
+  const { supabase, profile } = await requireModuleAccess("auction", ["auction-sale-detail", "auction-documents"]);
   const detail = await saleDetailPath(supabase, profile.factory_id, saleId);
   const outOfOrder = await documentOrderBlockedReason(supabase, profile.factory_id, saleId, "contract");
   if (outOfOrder) return back(`${AUC}/documents/${importId}`, outOfOrder);
@@ -844,7 +844,7 @@ export async function confirmContract(importId: string, saleId: string) {
 }
 
 export async function rejectImport(importId: string, saleId: string) {
-  const { supabase, profile } = await requireModuleAccess("auction");
+  const { supabase, profile } = await requireModuleAccess("auction", ["auction-sale-detail", "auction-documents"]);
   const documentDetail = `${AUC}/documents/${importId}`;
   const { data: importRow, error: importError } = await supabase
     .from("doc_imports")

@@ -13,6 +13,7 @@ const FACTORY_SCOPED_TABLES = new Set([
   "auction_dispatch_bags",
   "auction_dispatch_bag_events",
   "auction_grade_aliases",
+  "tea_stock_reports",
   "auction_grades",
   "auction_lots",
   "auction_lot_sales",

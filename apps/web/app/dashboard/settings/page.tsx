@@ -3,8 +3,8 @@ import { SubmitButton } from "@/components/submit-button";
 import { storageFor } from "@/lib/db/storage";
 import { friendlyError } from "@/lib/errors";
 import { loadListResource } from "@/lib/list-resource-registry";
-import { requireProfile } from "@/lib/profile";
-import { ALL_WEB_ROLES, ROLE_LABELS } from "@/lib/roles";
+import { requirePageAccess } from "@/lib/profile";
+import { ROLE_LABELS } from "@/lib/roles";
 import { changeOwnPassword, changeOwnUsername, saveFactoryBranding, savePersonalProfile } from "./actions";
 import { ELEVATIONS } from "./elevations";
 import { StaffDirectory } from "./staff-directory";
@@ -31,7 +31,7 @@ const inputClass = "min-h-11 w-full rounded-xl border border-stone-300 bg-white 
 const textAreaClass = `${inputClass} min-h-24 resize-y`;
 
 export default async function SettingsPage() {
-  const { supabase, profile } = await requireProfile(ALL_WEB_ROLES);
+  const { supabase, profile } = await requirePageAccess("personal-settings");
   const [
     { data: account, error: accountError },
     { data: details, error: detailsError },

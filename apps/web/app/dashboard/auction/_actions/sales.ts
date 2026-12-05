@@ -169,7 +169,7 @@ async function insertDispatch(
   formData: FormData,
   options: { bypassPrefixId?: string; entrySource?: BrokerInvoiceEntrySource } = {},
 ): Promise<InsertDispatchResult> {
-  const { supabase, profile } = await requireModuleAccess("auction");
+  const { supabase, profile } = await requireModuleAccess("auction", ["auction-dispatch-detail", "auction-invoice-overview", "auction-bundled-dispatch-details", "auction-prefix-approvals"]);
   const entrySource: BrokerInvoiceEntrySource = options.entrySource ?? "invoice";
   let brokerId = str(formData.get("broker_id"));
 
@@ -363,7 +363,7 @@ export async function resolveBrokerInvoiceForLot(
   formData: FormData,
   options: { entrySource?: BrokerInvoiceEntrySource } = {},
 ): Promise<ResolvedBrokerInvoice> {
-  const { supabase, profile } = await requireModuleAccess("auction");
+  const { supabase, profile } = await requireModuleAccess("auction", ["auction-invoice-overview", "auction-bundled-dispatch-details", "auction-dispatch-detail"]);
   const entrySource: BrokerInvoiceEntrySource = options.entrySource ?? "invoice";
   let brokerId = str(formData.get("broker_id"));
   const sellingMarkId = str(formData.get("selling_mark_id"));
@@ -445,7 +445,7 @@ export async function createDispatchFromApprovedException(
 }
 
 export async function deleteSale(id: string): Promise<ListMutationResult> {
-  const { supabase, profile } = await requireModuleAccess("auction");
+  const { supabase, profile } = await requireModuleAccess("auction", ["auction-dispatch-detail"]);
   // Preserve the entity-specific role and tenant guard. PostgreSQL then owns
   // the atomic relationship behavior: operational lots/configuration cascade,
   // while sale proceeds, VAT and settlements reject deletion with a readable
@@ -561,7 +561,7 @@ export async function deleteAuctionSaleGroup(saleNo: string): Promise<ListMutati
 }
 
 export async function updateSale(id: string, formData: FormData): Promise<ListMutationResult> {
-  const { supabase, profile } = await requireModuleAccess("auction");
+  const { supabase, profile } = await requireModuleAccess("auction", ["auction-dispatch-detail"]);
   // Fetched once up front: the owner may edit at any point in the lifecycle,
   // everyone else only while the invoice is still an unconfirmed draft. The
   // selling-mark branch below reuses this row rather than re-reading it.
@@ -651,7 +651,7 @@ export async function updateSale(id: string, formData: FormData): Promise<ListMu
 }
 
 export async function confirmDispatchDraft(id: string): Promise<ListMutationResult> {
-  const { supabase, profile } = await requireModuleAccess("auction");
+  const { supabase, profile } = await requireModuleAccess("auction", ["auction-dispatch-detail"]);
   const { data: confirmed, error } = await supabase
     .from("auction_sales")
     .update({ status: "invoiced" })
@@ -670,7 +670,7 @@ export async function confirmDispatchDraft(id: string): Promise<ListMutationResu
 }
 
 export async function completeGrn(id: string, formData: FormData) {
-  const { supabase, profile } = await requireModuleAccess("auction");
+  const { supabase, profile } = await requireModuleAccess("auction", ["auction-dispatch-detail"]);
   const detail = `${AUC}/${id}`;
   const { data: invoice, error: invoiceError } = await supabase
     .from("auction_sales")
