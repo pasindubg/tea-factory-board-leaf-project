@@ -84,6 +84,13 @@ deferred M7–M9.
    second supplier-quality signal.
 8. **Lots & dispatch** — graded tea is packed into lots and sold (auction,
    brokers, or direct buyers).
+   Pre-dispatch bag verification adds numbered bags beneath each physical
+   lot, a uniform grade/target weight, configurable under/over grace in grams,
+   automatic scale capture and worker confirmation. All bags complete their lot;
+   all physical lots complete their dispatch, separately from auction lifecycle.
+   Persistence and automatic physical completion are implemented, with a
+   legacy simulator kept separate. Real scale integration and authenticated
+   hardware acceptance remain; see [the implementation handoff](DISPATCH_BAG_CHECK_HANDOFF.md).
 9. **Accounts** (future module) — expenses, sales, P&L on top of the operational
    data. Out of scope until Phase 1 stabilizes.
 10. **Supplier payments** — monthly: (rate + quality-tier bonus) × kg (exact

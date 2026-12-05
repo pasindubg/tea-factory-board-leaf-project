@@ -167,6 +167,7 @@ export const PAGE_DEFINITIONS: readonly PageDef[] = [
   page("auction-invoice-detail", "Dispatch invoice details", "/dashboard/auction/[saleId]", "Dispatch Handling", "auction-dispatch-detail", ["owner", "manager", "accountant"]),
   page("auction-dispatch-details", "Dispatch details", "/dashboard/auction/dispatches/details", "Dispatch Handling", "auction-bundled-dispatch-details", ["owner", "manager", "accountant"]),
   page("auction-dispatch-detail-view", "Physical dispatch detail", "/dashboard/auction/dispatches/[dispatchId]", "Dispatch Handling", "auction-bundled-dispatch-details", ["owner", "manager", "accountant"]),
+  page("auction-dispatch-lot-detail", "Lot details", "/dashboard/auction/dispatches/[dispatchId]/lots/[lotId]", "Dispatch Handling", "auction-bundled-dispatch-details", ["owner", "manager", "accountant"]),
   page("auction-warehouses", "Warehouse basic data", "/dashboard/auction/warehouses", "Dispatch Handling", "auction-warehouses", ["owner", "manager", "accountant"]),
   page("user-handling-users", "Users", "/dashboard/user-handling/users", "User Handling", "users", ["owner"]),
   page("user-handling-roles", "Roles & permissions", "/dashboard/user-handling/roles", "User Handling", "roles", ["owner"]),

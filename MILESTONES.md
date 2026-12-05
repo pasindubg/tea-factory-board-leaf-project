@@ -520,3 +520,14 @@ intelligence and an upgraded one can.
 - Secret API keys never reach a client bundle (`NEXT_PUBLIC_`/`EXPO_PUBLIC_` is
   the exposure boundary).
 - After each milestone: demo to customer zero, fold feedback into the next one.
+
+## Dispatch bag verification (2026-09-24)
+
+- [x] Lot details under Dispatch Handling, integer-gram rules, opt-in persistent
+  numbered bags, asymmetric tolerance policy, audit events and atomic
+  bag→lot→physical-dispatch completion. New loads remain legacy until enabled.
+- [ ] Actual scale adapter, authenticated browser/hardware acceptance and rollout.
+- Implementation milestones and continuation prompt:
+  [DISPATCH_BAG_CHECK_HANDOFF.md](docs/DISPATCH_BAG_CHECK_HANDOFF.md).
+  Legacy simulator confirmations never save. Controlled checks require a real
+  connected scale; its protocol is still unknown.

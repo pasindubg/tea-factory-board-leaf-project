@@ -10,8 +10,8 @@ import { storageFor } from "@/lib/db/storage";
 import { friendlyError } from "@/lib/errors";
 import type { ListRefreshResult } from "@/lib/list-mutations";
 import { isListResourceKey, type BackgroundJobListRow, type ListResourceKey, type ListResourceRequest, type ListResourceRow, type ListResourceSearch } from "@/lib/list-resources";
-import { parseListScopeParams, parseNoListParams, parseOptionalUuidListParams, parsePaymentPeriodParams, parseUuidListParams, parseWeighingListParams } from "@/lib/list-resource-validation";
-import { requireModuleAccess, requireProfile } from "@/lib/profile";
+import { parseListScopeParams, parseNoListParams, parseOptionalUuidListParams, parsePaymentPeriodParams, parseTwoUuidListParams, parseUuidListParams, parseWeighingListParams } from "@/lib/list-resource-validation";
+import { requireModuleAccess, requirePageAccess, requireProfile } from "@/lib/profile";
 import { formatFourDigitNo, formatSaleNo, saleNoKey, saleNoMatches } from "@/app/dashboard/auction/sale-number";
 import { brokerSaleKey, isNotValuedLot, isUnsoldLot, soldBrokerSaleKeys, stateBucket } from "@/app/dashboard/auction/state-buckets";
 import { DOC_TYPE_LABELS, docStatus, computeActiveDocumentIds, type AuctionDocType } from "@/app/dashboard/auction/doc-status";
@@ -1570,6 +1570,85 @@ export const resources: Record<ListResourceKey, ResourceDefinition> = {
   // mark and the dispatch invoice's selling mark are separate embeds — the two
   // reach `marks` through different foreign keys (auction_lots.mark_id and
   // auction_sales.selling_mark_id) and are not interchangeable.
+  "auction.dispatch-bags": {
+    moduleKey: "auction",
+    sharedFlows: ["auction-bundled-dispatch-details"],
+    parse: (input) => parseTwoUuidListParams(input, "dispatchId", "lotId"),
+    async load({ supabase, profile }, params) {
+      await requirePageAccess("auction-dispatch-lot-detail");
+      const dispatchId = params.dispatchId as string;
+      const lotId = params.lotId as string;
+      const { data: lot, error: lotError } = await supabase.from("auction_lots")
+        .select("id, auction_sales!inner(bundled_dispatch_id, sale_kind)")
+        .eq("id", lotId)
+        .eq("factory_id", profile.factory_id)
+        .is("reprint_source_lot_id", null)
+        .is("skipped_source_lot_id", null)
+        .eq("auction_sales.bundled_dispatch_id", dispatchId)
+        .eq("auction_sales.sale_kind", "dispatch")
+        .maybeSingle();
+      if (lotError) return { ok: false, error: friendlyError(lotError) };
+      if (!lot) return { ok: false, error: "Lot is not part of this dispatch." };
+      const { data: check, error: checkError } = await supabase.from("auction_dispatch_lot_checks")
+        .select("id, grade, target_grams, under_tolerance_grams, over_tolerance_grams")
+        .eq("dispatch_id", dispatchId)
+        .eq("lot_id", lotId)
+        .maybeSingle();
+      if (checkError) return { ok: false, error: friendlyError(checkError) };
+      if (!check) return { ok: true, rows: [] };
+      const { data: bags, error: bagsError } = await supabase.from("auction_dispatch_bags")
+        .select("id, bag_number, measured_grams, confirmed_at")
+        .eq("dispatch_id", dispatchId)
+        .eq("check_id", check.id as string)
+        .order("bag_number");
+      if (bagsError) return { ok: false, error: friendlyError(bagsError) };
+      return { ok: true, rows: (bags ?? []).map((bag) => ({
+        id: bag.id as string,
+        dispatchId,
+        lotId,
+        checkId: check.id as string,
+        bagNumber: bag.bag_number as number,
+        grade: check.grade as string,
+        targetGrams: check.target_grams as number,
+        underToleranceGrams: check.under_tolerance_grams as number,
+        overToleranceGrams: check.over_tolerance_grams as number,
+        measuredGrams: bag.measured_grams as number | null,
+        confirmedAt: bag.confirmed_at as string | null,
+      })) };
+    },
+  },
+  "auction.dispatch-progress": {
+    moduleKey: "auction",
+    sharedFlows: ["auction-bundled-dispatch-details"],
+    parse: (input) => parseUuidListParams(input, "dispatchId"),
+    async load({ supabase, profile }, params) {
+      await requirePageAccess("auction-dispatch-lot-detail");
+      const dispatchId = params.dispatchId as string;
+      const { data: dispatch, error: dispatchError } = await supabase.from("auction_bundled_dispatches")
+        .select("id, bag_check_mode, status, dispatched_at")
+        .eq("factory_id", profile.factory_id).eq("id", dispatchId).maybeSingle();
+      if (dispatchError) return { ok: false, error: friendlyError(dispatchError) };
+      if (!dispatch) return { ok: false, error: "Dispatch not found." };
+      const { data: checks, error: checksError } = await supabase.from("auction_dispatch_lot_checks")
+        .select("id, expected_bags, completed_at")
+        .eq("factory_id", profile.factory_id).eq("dispatch_id", dispatchId);
+      if (checksError) return { ok: false, error: friendlyError(checksError) };
+      const { data: bags, error: bagsError } = await supabase.from("auction_dispatch_bags")
+        .select("confirmed_at")
+        .eq("factory_id", profile.factory_id).eq("dispatch_id", dispatchId);
+      if (bagsError) return { ok: false, error: friendlyError(bagsError) };
+      return { ok: true, rows: [{
+        id: dispatch.id as string,
+        mode: dispatch.bag_check_mode as "legacy" | "controlled",
+        status: dispatch.status as string,
+        dispatchedAt: dispatch.dispatched_at as string | null,
+        expectedLots: checks?.length ?? 0,
+        completedLots: (checks ?? []).filter((check) => check.completed_at).length,
+        expectedBags: (checks ?? []).reduce((sum, check) => sum + Number(check.expected_bags), 0),
+        confirmedBags: (bags ?? []).filter((bag) => bag.confirmed_at).length,
+      }] };
+    },
+  },
   "auction.invoice-overview": {
     moduleKey: "auction",
     sharedFlows: params => params.dispatchId ? ["auction-invoice-overview", "auction-bundled-dispatch-details"] : ["auction-invoice-overview"],

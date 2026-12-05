@@ -18,7 +18,7 @@ describe("account destinations", () => {
     const destinations = new Set([...MODULES.map(module => module.key), "personal-settings"]);
     for (const page of PAGE_DEFINITIONS) expect(destinations.has(webFlowForPage(page.key))).toBe(true);
     expect(availableWebFlows("manager").some(flow => flow.key === "users")).toBe(false);
-    expect(webFlowForPage("auction-dispatch-detail-view")).toBe("auction-bundled-dispatch-details");
+    expect(webFlowForPage("auction-dispatch-lot-detail")).toBe("auction-bundled-dispatch-details");
     expect(webFlowForPage("auction-invoice-new")).toBe("auction-dispatch-detail");
   });
 });

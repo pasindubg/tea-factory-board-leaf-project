@@ -21,6 +21,8 @@ export const ENTITY_LIST_METADATA: Record<ListResourceKey, { title: string; desc
   "auction.dispatch-lots": { title: "Invoice lots", description: "Lots attached to this dispatch invoice." },
   "auction.reprint-overview": { title: "Re-print overview", description: "Historic and current lots that have been re-printed." },
   "auction.invoice-overview": { title: "Invoice overview", description: "Every lot invoice in the factory, with its dispatch invoice's attributes." },
+  "auction.dispatch-bags": { title: "Dispatch bags", description: "Numbered bags and verified weights for one physical dispatch lot." },
+  "auction.dispatch-progress": { title: "Dispatch progress", description: "Saved bag, lot and physical-dispatch completion." },
   "auction.physical-dispatches": { title: "Physical dispatches", description: "Outbound warehouse movements that group dispatch invoices." },
   "auction.sales-side-list": { title: "Auction sales", description: "Sales grouped by target sale number, for the sale detail side rail." },
   "auction.documents-side-list": { title: "Documents", description: "Every staged or confirmed auction document, factory-wide, for the Document Details side rail." },

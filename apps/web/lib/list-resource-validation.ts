@@ -25,6 +25,16 @@ export function parseUuidListParams(input: unknown, key: string): ResourceParamR
   return { ok: true, value: { [key]: value } };
 }
 
+export function parseTwoUuidListParams(input: unknown, first: string, second: string): ResourceParamResult {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return { ok: false, error: "Invalid list parameters." };
+  const params = input as Record<string, unknown>;
+  if (Object.keys(params).length !== 2 || typeof params[first] !== "string" || typeof params[second] !== "string"
+    || !UUID_PATTERN.test(params[first]) || !UUID_PATTERN.test(params[second])) {
+    return { ok: false, error: "Invalid list parameters." };
+  }
+  return { ok: true, value: { [first]: params[first], [second]: params[second] } };
+}
+
 /**
  * A list that is normally factory-wide but can be narrowed to one record —
  * the same rows, scoped. No params at all stays valid, so the unscoped page
