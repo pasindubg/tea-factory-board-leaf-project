@@ -286,6 +286,31 @@ export type AuctionInvoiceOverviewListRow = {
   activeInvoice: boolean;
 };
 
+export type AuctionDispatchBagListRow = {
+  id: string;
+  dispatchId: string;
+  lotId: string;
+  checkId: string;
+  bagNumber: number;
+  grade: string;
+  targetGrams: number;
+  underToleranceGrams: number;
+  overToleranceGrams: number;
+  measuredGrams: number | null;
+  confirmedAt: string | null;
+};
+
+export type AuctionDispatchProgressRow = {
+  id: string;
+  mode: "legacy" | "controlled";
+  status: string;
+  dispatchedAt: string | null;
+  expectedLots: number;
+  completedLots: number;
+  expectedBags: number;
+  confirmedBags: number;
+};
+
 export type AuctionReprintOverviewListRow = {
   id: string;
   dispatchId: string;
@@ -579,6 +604,8 @@ export type ListResourceContracts = {
   "auction.dispatch-lots": { params: { saleId: string }; row: AuctionDispatchLotListRow };
   "auction.reprint-overview": { params: undefined; row: AuctionReprintOverviewListRow };
   "auction.invoice-overview": { params: { dispatchId: string } | undefined; row: AuctionInvoiceOverviewListRow };
+  "auction.dispatch-bags": { params: { dispatchId: string; lotId: string }; row: AuctionDispatchBagListRow };
+  "auction.dispatch-progress": { params: { dispatchId: string }; row: AuctionDispatchProgressRow };
   "auction.physical-dispatches": { params: undefined; row: AuctionPhysicalDispatchListRow };
   "auction.sales-side-list": { params: undefined; row: AuctionSalesSideListRow };
   "auction.documents-side-list": { params: undefined; row: AuctionDocumentSideListRow };
@@ -624,6 +651,8 @@ export const LIST_RESOURCE_KEYS = [
   "auction.dispatch-lots",
   "auction.reprint-overview",
   "auction.invoice-overview",
+  "auction.dispatch-bags",
+  "auction.dispatch-progress",
   "auction.physical-dispatches",
   "auction.sales-side-list",
   "auction.documents-side-list",

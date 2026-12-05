@@ -135,6 +135,13 @@ production URL. The combined deployment needs no `MOBILE_API_ORIGIN`.
 - The legacy seed-based `db:verify-rls` stopped because seeded collector/supplier rows are missing on this branch; it did not mutate data. No reseed was performed. The feature-specific rollback suite and tenant-invariant checks cover this change.
 - Actual phone GPS/camera capture and a completed signed-in registration remain acceptance checks for the user. The old Supabase OTP verification suite does not exercise this Neon bearer-session flow; no existing account passwords or bindings were reset for these tests.
 
+## 2026-09-24 - Dispatch bag checks (development branch only)
+
+- Applied Drizzle migrations 0078–0081 to Neon `development-01` only. They add controlled physical-dispatch manifests, numbered bags, append-only bag audit events, tenant RLS, mode/manifest guards and atomic SECURITY INVOKER RPCs. Historical and new dispatches default to `legacy`; an authorized pre-departure opt-in is required. No Preview or Production migration/deployment was performed.
+- The host-pinned rollback-only test `packages/db/src/verify-dispatch-bags-neon.ts` passed with synthetic data and committed no fixture rows. Web tests, typecheck and lint must be rerun after any further code edits.
+- Refresh the target branch's Neon Data API schema cache after migration before exercising the new table/RPC resources. Development cache refresh and authenticated browser/hardware acceptance are still pending.
+- `apps/web/lib/dispatch-scale-adapter.ts` deliberately returns no adapter until the scale model, protocol, stable frame format and net/tare basis are known. The legacy simulator never persists a dispatch confirmation.
+
 ## 2026-09-18 - Neon cutover hardening and verification (not yet released)
 
 - Web login is username/password only. Legacy email confirmation links return to login. Runtime session, auth administration, storage and job adapters now use Neon; keeping the Supabase SDK for PostgREST compatibility does not imply using the Supabase service.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isListResourceKey, listResourceIdentity } from "./list-resources";
-import { parseNoListParams, parsePaymentPeriodParams, parseUuidListParams, parseWeighingListParams } from "./list-resource-validation";
+import { parseNoListParams, parsePaymentPeriodParams, parseTwoUuidListParams, parseUuidListParams, parseWeighingListParams } from "./list-resource-validation";
 
 describe("framework list resource boundary", () => {
   it("recognizes only allowlisted opaque resource keys", () => {
@@ -28,6 +28,14 @@ describe("framework list resource boundary", () => {
     expect(parseUuidListParams({ saleId }, "saleId")).toEqual({ ok: true, value: { saleId } });
     expect(parseUuidListParams({ saleId: "sale-1" }, "saleId").ok).toBe(false);
     expect(parseUuidListParams({ saleId, factory_id: "other" }, "saleId").ok).toBe(false);
+  });
+
+  it("requires only the dispatch and lot UUIDs for a bag resource", () => {
+    const dispatchId = "123e4567-e89b-42d3-a456-426614174000";
+    const lotId = "123e4567-e89b-42d3-a456-426614174001";
+    expect(parseTwoUuidListParams({ dispatchId, lotId }, "dispatchId", "lotId")).toEqual({ ok: true, value: { dispatchId, lotId } });
+    expect(parseTwoUuidListParams({ dispatchId, lotId, factory_id: dispatchId }, "dispatchId", "lotId").ok).toBe(false);
+    expect(parseTwoUuidListParams({ dispatchId, lotId: "foreign" }, "dispatchId", "lotId").ok).toBe(false);
   });
 
   it("builds a stable exact subscription identity", () => {

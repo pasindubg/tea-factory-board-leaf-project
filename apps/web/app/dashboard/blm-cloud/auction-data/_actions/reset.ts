@@ -47,6 +47,10 @@ export type AuctionResetPreview = {
  * than asking the operator to trust a generic warning. */
 export async function previewAuctionReset(): Promise<AuctionResetPreview> {
   const { supabase, profile } = await requireProfile(["owner"]);
+  const { count: bagEvents, error: bagEventsError } = await supabase.from("auction_dispatch_bag_events")
+    .select("id", { count: "exact", head: true }).eq("factory_id", profile.factory_id);
+  if (bagEventsError) return { ok: false, error: friendlyError(bagEventsError) };
+  if (bagEvents) return { ok: false, error: "Bag dispatch audit history exists. This factory's auction data cannot be reset." };
   const entities: ResetEntityCount[] = [];
   for (const entity of RESET_TABLES) {
     const { count, error } = await supabase
@@ -74,6 +78,11 @@ export async function resetAuctionData(formData: FormData): Promise<AuctionReset
   if (confirmation !== "DELETE") {
     return { ok: false, error: 'Type DELETE to confirm. Nothing was deleted.', deleted: [] };
   }
+
+  const { count: bagEvents, error: bagEventsError } = await supabase.from("auction_dispatch_bag_events")
+    .select("id", { count: "exact", head: true }).eq("factory_id", profile.factory_id);
+  if (bagEventsError) return { ok: false, error: friendlyError(bagEventsError), deleted: [] };
+  if (bagEvents) return { ok: false, error: "Bag dispatch audit history exists. This factory's auction data cannot be reset.", deleted: [] };
 
   const deleted: ResetEntityCount[] = [];
   for (const entity of RESET_TABLES) {

@@ -170,12 +170,15 @@ export async function markDispatchDispatched(id: string): Promise<ListMutationRe
   const { supabase, profile } = await requireModuleAccess("auction", ["auction-bundled-dispatch-details"]);
   const { data: dispatch, error } = await supabase
     .from("auction_bundled_dispatches")
-    .select("id, status")
+    .select("id, status, bag_check_mode")
     .eq("id", id)
     .eq("factory_id", profile.factory_id)
     .maybeSingle();
   if (error) return { ok: false, error: friendlyError(error) };
   if (!dispatch) return { ok: false, error: "Dispatch not found." };
+  if (dispatch.bag_check_mode === "controlled") {
+    return { ok: false, error: "Complete every numbered bag check to dispatch this load automatically." };
+  }
   if (!canMarkDispatched(dispatch.status as string)) {
     return {
       ok: false,

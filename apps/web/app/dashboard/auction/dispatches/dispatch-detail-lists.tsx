@@ -84,8 +84,17 @@ export function DispatchDetailLists({
   invoiceDefaults: NewInvoiceDefaults;
 }) {
   const [assigning, setAssigning] = useState<InvoiceOverviewRow[] | null>(null);
+  const router = useRouter();
 
   const commands: EntityListCommand<InvoiceOverviewRow>[] = [{
+    id: "lot-details",
+    label: "Lot details",
+    disabled: ({ selectedRows }) => selectedRows.length !== 1,
+    disabledReason: ({ selectedRows }) => selectedRows.length !== 1 ? "Select one lot to inspect its bags." : undefined,
+    onOpen: ({ selectedRows }) => {
+      if (selectedRows.length === 1) router.push(`/dashboard/auction/dispatches/${dispatchId}/lots/${selectedRows[0].id}`);
+    },
+  }, {
     id: "assign-broker",
     label: "Assign broker",
     disabled: ({ selectedRows }) => selectedRows.length === 0,
