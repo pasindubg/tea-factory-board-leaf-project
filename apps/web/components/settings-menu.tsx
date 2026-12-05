@@ -9,7 +9,7 @@ const THEMES = [
   { value: "dark", label: "Dark", icon: "☾" },
 ] as const;
 
-export function SettingsMenu() {
+export function SettingsMenu({ showProfile = true }: { showProfile?: boolean }) {
   // The cookie decides the theme, so the tick has to follow the cookie. Reading
   // next-themes' `theme` instead showed whatever was last written to
   // localStorage, which this app never updates — so the highlight sat on one
@@ -55,13 +55,13 @@ export function SettingsMenu() {
               })}
             </div>
           </div>
-          <Link
+          {showProfile && <Link
             href="/dashboard/settings"
             className="mt-2 flex min-h-11 items-center justify-between rounded-2xl px-3 py-3 text-sm font-semibold text-stone-700 hover:bg-stone-100 dark:text-stone-200 dark:hover:bg-stone-800"
           >
             <span>My profile &amp; security</span>
             <span aria-hidden="true">→</span>
-          </Link>
+          </Link>}
       </div>
     </details>
   );

@@ -12,13 +12,14 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import * as schema from "./schema/index";
 import { SEED_IDS } from "./seed-ids";
 
-/** Mirrors ALL_WEB_ROLES + field_officer in apps/web/lib/roles.ts. */
+/** Built-in profiles for the local factories. */
 const BUILT_IN_ROLES = [
   { key: "owner", name: "Owner", baseRole: "owner" },
   { key: "manager", name: "Manager", baseRole: "manager" },
   { key: "supervisor", name: "Supervisor", baseRole: "supervisor" },
   { key: "accountant", name: "Accountant", baseRole: "accountant" },
   { key: "collector", name: "Collector", baseRole: "collector" },
+  { key: "stock_taker", name: "Stock taker", baseRole: "stock_taker" },
   { key: "field_officer", name: "Field officer", baseRole: "field_officer" },
 ] as const;
 

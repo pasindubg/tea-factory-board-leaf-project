@@ -1,4 +1,5 @@
 import "server-only";
+import { mobileFlowsFor } from "./user-feature-access";
 import { NextResponse } from "next/server";
 import { requireMobileProfile } from "@/lib/neon/mobile-session";
 import { MOBILE_APP_ROLES } from "@/lib/roles";
@@ -37,10 +38,13 @@ export async function mobileBootstrap(request: Request) {
   const caller = await requireMobileProfile(request, MOBILE_APP_ROLES);
   if (caller instanceof Response) return caller;
   const { profile } = caller;
-  const supplier = profile.role === "supplier" ? await linkedMobileSupplier(caller) : null;
-  const collector = profile.role === "collector" ? await linkedMobileCollector(caller) : null;
+  const flows = mobileFlowsFor(profile.role, profile.mobile_flows);
+  const supplier = flows.some(flow => flow.key === "requests" || flow.key === "messages")
+    ? await linkedMobileSupplier(caller) : null;
+  const collector = flows.some(flow => flow.key === "intake") ? await linkedMobileCollector(caller) : null;
   return mobileJson({
     profile: { id: profile.id, name: profile.name, role: profile.role, factory_id: profile.factory_id, supplier_id: profile.supplier_id ?? null },
+    flows: flows.filter(flow => flow.key !== "intake" || collector).map(({ key, label, home }) => ({ key, label, home })),
     supplier, collector,
   });
 }

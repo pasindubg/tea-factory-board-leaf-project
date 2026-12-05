@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { storageFor } from "@/lib/db/storage";
 import { requireProfile } from "@/lib/profile";
 import { ALL_WEB_ROLES, ROLE_LABELS } from "@/lib/roles";
@@ -19,6 +20,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
     : { data: null };
 
   const nav = await visibleModules(supabase, profile);
+  if (profile.role !== "owner" && profile.web_pages != null && nav.length === 0 && !profile.web_pages.includes("personal-settings")) {
+    redirect("/no-web-access");
+  }
   const wantsDispatchDetail = nav.some((mod) => mod.key === "auction-dispatch-detail");
   // Undated dispatches exist, and Postgres sorts NULLs first on DESC.
   const { data: latestDispatchRows } = wantsDispatchDetail
@@ -46,6 +50,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       factoryName={factoryName}
       factoryLogoUrl={signedLogo?.signedUrl ?? null}
       profileName={profile.name}
+      showProfile={profile.role === "owner" || profile.web_pages == null || profile.web_pages.includes("personal-settings")}
       profileRole={profile.access_role_name ?? ROLE_LABELS[profile.role]}
       nav={navWithDetailLinks}
     >

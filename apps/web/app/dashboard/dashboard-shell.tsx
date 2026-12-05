@@ -19,6 +19,7 @@ export function DashboardShell({
   factoryLogoUrl,
   profileName,
   profileRole,
+  showProfile,
   nav,
   children,
 }: {
@@ -26,6 +27,7 @@ export function DashboardShell({
   factoryLogoUrl: string | null;
   profileName: string;
   profileRole: string;
+  showProfile: boolean;
   nav: readonly ModuleDef[];
   children: React.ReactNode;
 }) {
@@ -98,7 +100,7 @@ export function DashboardShell({
             <SidebarNav items={nav} />
           </div>
           <div className="border-t border-stone-200/70 bg-stone-50/70 p-4 dark:border-stone-700/70 dark:bg-stone-950/20">
-            <SettingsMenu />
+            <SettingsMenu showProfile={showProfile} />
             <div className="my-3 border-t border-stone-200/70 dark:border-stone-700/70" />
             <p className="text-sm font-medium text-stone-700 dark:text-stone-300">{profileName}</p>
             <p className="text-xs capitalize text-stone-500 dark:text-stone-400">{profileRole}</p>

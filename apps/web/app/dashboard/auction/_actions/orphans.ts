@@ -16,7 +16,7 @@ export async function linkOrphanLot(input: {
   confidence: number;
   reason?: string;
 }): Promise<ListMutationResult> {
-  const { supabase, profile } = await requireModuleAccess("auction");
+  const { supabase, profile } = await requireModuleAccess("auction", ["auction-sale-detail", "auction-documents"]);
   const candidateNetWt = Number(input.candidateNetWt);
   const confidence = Number(input.confidence);
   if (!Number.isFinite(candidateNetWt) || candidateNetWt < 0) {
@@ -109,7 +109,7 @@ async function setOrphanState(
   action: string,
   notice: string,
 ): Promise<ListMutationResult> {
-  const { supabase, profile } = await requireModuleAccess("auction");
+  const { supabase, profile } = await requireModuleAccess("auction", ["auction-sale-detail", "auction-documents"]);
   const { data: lot, error: lotError } = await supabase
     .from("auction_lots")
     .select("id, invoice_no, state, shutout, shutout_reason, missing")
@@ -183,7 +183,7 @@ export async function rejectCandidate(input: {
   lotId: string;
   candidateLotNo: string | null;
 }): Promise<ListMutationResult> {
-  const { supabase, profile } = await requireModuleAccess("auction");
+  const { supabase, profile } = await requireModuleAccess("auction", ["auction-sale-detail", "auction-documents"]);
   const { data: lot, error: lotError } = await supabase
     .from("auction_lots")
     .select("id, invoice_no")

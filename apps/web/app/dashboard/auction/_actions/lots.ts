@@ -274,7 +274,7 @@ export type UpdateLotResult =
   | { ok: false; error: string };
 
 export async function updateLot(id: string, saleId: string, formData: FormData): Promise<UpdateLotResult> {
-  const { supabase, profile } = await requireModuleAccess("auction");
+  const { supabase, profile } = await requireModuleAccess("auction", ["auction-dispatch-detail", "auction-invoice-overview", "auction-bundled-dispatch-details"]);
   const editError = await dispatchEditError(supabase, saleId, profile.factory_id, profile.role);
   if (editError) return { ok: false, error: editError };
   const updates: Record<string, string | number | boolean | null> = {};
@@ -479,7 +479,7 @@ export type MarkReprintResult =
   | { ok: false; error: string };
 
 export async function markReprint(lotId: string, saleId: string, formData: FormData): Promise<MarkReprintResult> {
-  const { supabase, profile } = await requireModuleAccess("auction");
+  const { supabase, profile } = await requireModuleAccess("auction", ["auction-dispatch-detail"]);
   const editError = await dispatchEditError(supabase, saleId, profile.factory_id, profile.role);
   if (editError) return { ok: false, error: editError };
   const { data: lot, error: lotError } = await supabase
@@ -577,7 +577,7 @@ function storedInvoiceNo(
  * way as one the documents produced; when they don't, the lot is simply flagged.
  */
 export async function registerLotReprint(saleId: string, invoiceNo: string, formData: FormData): Promise<ListMutationResult> {
-  const { supabase, profile } = await requireModuleAccess("auction");
+  const { supabase, profile } = await requireModuleAccess("auction", ["auction-documents", "auction-sale-detail"]);
   if (profile.role !== "owner") return { ok: false, error: "Only the owner can register a re-print." };
 
   const { data: invoice, error: invoiceError } = await supabase
@@ -781,7 +781,7 @@ export async function registerLotReprint(saleId: string, invoiceNo: string, form
  * sale is a normal lot flagged `skipped_sale`.
  */
 export async function registerLotSkippedSale(saleId: string, invoiceNo: string, formData: FormData): Promise<ListMutationResult> {
-  const { supabase, profile } = await requireModuleAccess("auction");
+  const { supabase, profile } = await requireModuleAccess("auction", ["auction-documents", "auction-sale-detail"]);
   if (profile.role !== "owner") return { ok: false, error: "Only the owner can register a skipped sale." };
 
   const dispatchedSaleNo = formatSaleNo(str(formData.get("dispatched_sale_no")));
@@ -1000,7 +1000,7 @@ async function openDispatchInvoiceForMark(
  * mark the acknowledgement prints, so it reconciles like any other invoice.
  */
 export async function registerLotsInSale(saleId: string, invoiceNos: string[]): Promise<ListMutationResult> {
-  const { supabase, profile } = await requireModuleAccess("auction");
+  const { supabase, profile } = await requireModuleAccess("auction", ["auction-documents", "auction-sale-detail"]);
   if (profile.role !== "owner") return { ok: false, error: "Only the owner can add an acknowledged invoice to this sale." };
   if (invoiceNos.length === 0) return { ok: false, error: "Select the acknowledgement rows to add." };
 
@@ -1098,7 +1098,7 @@ export async function registerLotsInSale(saleId: string, invoiceNos: string[]): 
  * A later broker-invoice lot using the same invoice number will link to it via
  * the normal re-print source resolver. */
 export async function registerHistoricReprint(formData: FormData): Promise<ListMutationResult> {
-  const { supabase, profile } = await requireModuleAccess("auction");
+  const { supabase, profile } = await requireModuleAccess("auction", ["auction-reprints"]);
   if (profile.role !== "owner") return { ok: false, error: "Only the owner can register a historic re-print." };
 
   const lotId = str(formData.get("lot_id"));
@@ -1189,7 +1189,7 @@ export async function registerHistoricReprint(formData: FormData): Promise<ListM
  * operator can see it was entered here rather than dispatched.
  */
 export async function registerOutstandingReprint(formData: FormData): Promise<ListMutationResult> {
-  const { supabase, profile } = await requireModuleAccess("auction");
+  const { supabase, profile } = await requireModuleAccess("auction", ["auction-reprints"]);
   if (profile.role !== "owner") return { ok: false, error: "Only the owner can register an outstanding re-print." };
 
   const resolved = await resolveBrokerInvoiceForLot(formData, { entrySource: "reprint-register" });
@@ -1327,7 +1327,7 @@ export async function createDispatchedLotForList(
   formData: FormData,
   options: { bypassPrefixId?: string } = {},
 ): Promise<CreateDispatchedLotResult> {
-  const { supabase, profile } = await requireModuleAccess("auction");
+  const { supabase, profile } = await requireModuleAccess("auction", ["auction-dispatch-detail", "auction-invoice-overview", "auction-bundled-dispatch-details", "auction-prefix-approvals"]);
   const rawInvoiceList = invoiceNumbers(formData);
   const rawInvoiceNo = rawInvoiceList[0] ?? "";
   const grade = str(formData.get("grade"));
@@ -1503,7 +1503,7 @@ export async function createDispatchedLotForList(
  * left alone and reported as success — it is no longer an orphan.
  */
 async function discardEmptyBrokerInvoice(saleId: string): Promise<boolean> {
-  const { supabase, profile } = await requireModuleAccess("auction");
+  const { supabase, profile } = await requireModuleAccess("auction", ["auction-invoice-overview", "auction-dispatch-detail"]);
   const { count, error: countError } = await supabase
     .from("auction_lots")
     .select("id", { count: "exact", head: true })
@@ -1581,7 +1581,7 @@ export async function moveLotsToBroker(
   lotIds: readonly string[],
   brokerId: string,
 ): Promise<ListMutationResult> {
-  const { supabase, profile } = await requireModuleAccess("auction");
+  const { supabase, profile } = await requireModuleAccess("auction", ["auction-bundled-dispatch-details"]);
   if (lotIds.length === 0) return { ok: false, error: "Select at least one lot invoice to move." };
   if (!brokerId) return { ok: false, error: "Pick the broker these lots go to." };
   if (!isRecordId(brokerId)) return { ok: false, error: notAnExisting(brokerId, "broker") };
@@ -1741,7 +1741,7 @@ export async function createLotFromApprovedException(
 // owned operational rows (invoice aliases and valuation); financial sale/VAT
 // history remains restrictive and returns a dependent-record error.
 export async function deleteLot(id: string, saleId: string): Promise<ListMutationResult> {
-  const { supabase, profile } = await requireModuleAccess("auction");
+  const { supabase, profile } = await requireModuleAccess("auction", ["auction-dispatch-detail", "auction-invoice-overview", "auction-bundled-dispatch-details", "auction-sale-detail"]);
   const { data: lot, error: lotError } = await supabase
     .from("auction_lots")
     .select("id, state, auction_sales(status)")

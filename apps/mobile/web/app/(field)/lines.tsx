@@ -7,7 +7,7 @@ import { colors, s } from "@/lib/theme";
 import type { LineRow } from "@/lib/types";
 
 export default function Lines() {
-  const { profile, signOut } = useSession();
+  const { profile, flows, signOut } = useSession();
   const router = useRouter();
   return (
     <SafeAreaView style={s.screen} edges={["bottom"]}>
@@ -17,7 +17,7 @@ export default function Lines() {
         description={`Signed in as ${profile?.name ?? ""}. ${profile?.role === "driver" ? "Choose one of your assigned lines." : "Choose a line to register suppliers."}`}
         actions={(
           <View style={{ gap: 12 }}>
-            {profile?.role === "driver" && (
+            {flows?.some(f => f.key === "handovers") && (
               <Pressable accessibilityRole="button" onPress={() => router.replace("/(driver)/home")}>
                 <Text style={{ color: colors.green }}>Driver home</Text>
               </Pressable>

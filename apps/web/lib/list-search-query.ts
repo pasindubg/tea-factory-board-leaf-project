@@ -44,6 +44,8 @@ export type ListSearchCriteria = Record<string, string>;
 export type ResourceSearchConfig = {
   columns?: Record<string, SearchableColumn>;
   computed?: readonly string[];
+  /** Base-table text columns that support free-text SQL search. */
+  freeTextColumns?: readonly string[];
 };
 
 function toSnakeCase(key: string): string {
@@ -111,10 +113,11 @@ type QueryBuilder = {
 export function applyListFilters<Q>(query: Q, criteria: ListSearchCriteria | undefined, config: ResourceSearchConfig): Q {
   let result = query as unknown as QueryBuilder;
   for (const [key, rawValue] of Object.entries(criteria ?? {})) {
-    const value = sanitizeSearchValue(rawValue ?? "");
-    if (!value) continue;
     const target = resolveSearchColumn(key, config);
     if (!target) continue;
+    // Structured equality filters carry one value, including decimal points.
+    const value = target.mode === "equals" ? (rawValue ?? "").trim() : sanitizeSearchValue(rawValue ?? "");
+    if (!value) continue;
     if (target.mode === "day") {
       const bounds = dayBounds(value);
       if (bounds) result = result.gte(target.column, bounds.start).lt(target.column, bounds.end);
@@ -198,14 +201,14 @@ export function applyAdvancedQuery<Q>(query: Q, advancedQuery: string | null | u
   // cannot reference a foreign table — including one errors the whole request
   // rather than matching more rows. Auto-mapped keys are not guessed at here:
   // a free-text token names no column, so there is nothing to derive from.
-  const columns = Object.values(config.columns ?? {}).filter((c) => !c.embed).map((c) => c.column);
+  const columns = config.freeTextColumns ?? Object.values(config.columns ?? {}).filter((c) => !c.embed).map((c) => c.column);
 
   for (const token of tokeniseAdvancedQuery(advancedQuery)) {
     const match = token.match(ADVANCED_TOKEN);
     if (match) {
       const [, key, op, rawValue] = match;
       const target = resolveSearchColumn(key, config);
-      const value = sanitizeSearchValue(rawValue);
+      const value = target?.mode === "equals" ? rawValue.trim() : sanitizeSearchValue(rawValue);
       if (target && value) {
         if (op === ":") result = result.ilike(target.column, `%${value}%`);
         else if (op === "!:") result = result.not(target.column, "ilike", `%${value}%`);
@@ -259,10 +262,12 @@ function rowTexts(value: unknown): string[] {
 }
 
 function rowContains(value: unknown, needle: string): boolean {
+  if (typeof value === "number" && needle.trim() && Number(needle) === value) return true;
   return rowTexts(value).some((text) => text.includes(needle));
 }
 
 function rowEquals(value: unknown, needle: string): boolean {
+  if (typeof value === "number" && needle.trim() && Number(needle) === value) return true;
   return rowTexts(value).some((text) => text === needle);
 }
 

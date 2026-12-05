@@ -112,6 +112,7 @@ describe("tenant data boundary", () => {
   });
 
   it.each([
+    ["tea_stock_reports", "tea stock recordings"],
     ["sale_lines", "sale lines"],
     ["settlements", "settlements"],
     ["vat_ledger", "VAT ledger entries"],

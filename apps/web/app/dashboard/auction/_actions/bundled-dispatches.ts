@@ -125,7 +125,7 @@ export async function dispatchSaleConflict(
 }
 
 export async function markDispatchInvoiced(id: string): Promise<ListMutationResult> {
-  const { supabase, profile } = await requireModuleAccess("auction");
+  const { supabase, profile } = await requireModuleAccess("auction", ["auction-bundled-dispatch-details"]);
   const { data: dispatch, error } = await supabase
     .from("auction_bundled_dispatches")
     .select("id, status")
@@ -167,7 +167,7 @@ export async function markDispatchInvoiced(id: string): Promise<ListMutationResu
  * "received" instead of stepping backwards to "dispatched".
  */
 export async function markDispatchDispatched(id: string): Promise<ListMutationResult> {
-  const { supabase, profile } = await requireModuleAccess("auction");
+  const { supabase, profile } = await requireModuleAccess("auction", ["auction-bundled-dispatch-details"]);
   const { data: dispatch, error } = await supabase
     .from("auction_bundled_dispatches")
     .select("id, status")
@@ -217,7 +217,7 @@ export async function markDispatchDispatched(id: string): Promise<ListMutationRe
  * the dispatcher is told which one still needs confirming.
  */
 export async function completeDispatchGrn(dispatchId: string): Promise<ListMutationResult> {
-  const { supabase, profile } = await requireModuleAccess("auction");
+  const { supabase, profile } = await requireModuleAccess("auction", ["auction-bundled-dispatch-details"]);
   const { data: dispatch, error: dispatchError } = await supabase
     .from("auction_bundled_dispatches")
     .select("id, status")
@@ -275,7 +275,7 @@ export async function completeDispatchGrn(dispatchId: string): Promise<ListMutat
 }
 
 export async function createBundledDispatch(formData: FormData): Promise<ListMutationResult & { id?: string }> {
-  const { supabase, profile } = await requireModuleRole("auction", ["owner", "manager"]);
+  const { supabase, profile } = await requireModuleRole("auction", ["owner", "manager"], ["auction-bundled-dispatch-details"]);
   const dispatchDateFrom = str(formData.get("dispatch_date_from"));
   const dispatchDateTo = str(formData.get("dispatch_date_to"));
   const warehouseId = str(formData.get("warehouse_id"));

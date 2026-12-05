@@ -11,7 +11,7 @@ import type { RequestType } from "@/lib/types";
 // Request types remain server-driven: new factory configuration appears after
 // a component-local refresh without an app release or route reload.
 export default function SupplierHome() {
-  const { profile, supplier, signOut } = useSession();
+  const { profile, supplier, signOut, flows } = useSession();
   const router = useRouter();
   const [unread, setUnread] = useState(0);
 
@@ -37,7 +37,7 @@ export default function SupplierHome() {
         emptyMessage="No request types available yet — your factory will enable these soon."
         footer={(
           <View style={{ marginTop: 12 }}>
-            <Pressable
+            {flows?.some(f => f.key === "messages") && <Pressable
               style={[s.card, { flexDirection: "row", alignItems: "center", justifyContent: "center" }]}
               onPress={() => router.push("/(supplier)/messages")}
             >
@@ -47,7 +47,7 @@ export default function SupplierHome() {
                   <Text style={{ color: "#fff", fontSize: 12, fontWeight: "700", textAlign: "center" }}>{unread}</Text>
                 </View>
               )}
-            </Pressable>
+            </Pressable>}
             <Pressable
               style={[s.card, { marginTop: 12, alignItems: "center" }]}
               onPress={() => router.push("/(supplier)/requests")}

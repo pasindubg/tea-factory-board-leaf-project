@@ -1,3 +1,5 @@
+import { availableWebFlows, webFlowForPage } from "./user-feature-access";
+import { visibleModules } from "./visible-modules";
 import { redirect } from "next/navigation";
 import { createClient, getAuthUser } from "@/lib/db/session";
 import { friendlyError } from "@/lib/errors";
@@ -30,6 +32,7 @@ export type Profile = {
    * "is this user's base role fully intact?" must read this flag, not the id.
    */
   access_role_custom: boolean;
+  web_pages?: string[] | null;
 };
 
 /**
@@ -94,7 +97,7 @@ export async function readProfile(
 ): Promise<{ profile: Profile; reason: null } | { profile: null; reason: string }> {
   const { data, error } = await supabase
     .from("users")
-    .select("id, name, role, factory_id, active, access_role_id")
+    .select("id, name, role, factory_id, active, access_role_id, web_pages")
     .eq("id", userId)
     .single();
   if (error && error.code !== "PGRST116") {
@@ -142,7 +145,7 @@ export async function readProfile(
  */
 export async function requireProfile(allowed: readonly Role[] = MANAGEMENT_ROLES) {
   const { supabase, profile } = await resolveProfile();
-  if (!allowed.includes(profile.role)) redirect(roleHome(profile.role));
+  if (!allowed.includes(profile.role)) redirect(await permittedHome(supabase, profile));
   return { supabase, profile };
 }
 
@@ -151,7 +154,16 @@ export async function requireProfile(allowed: readonly Role[] = MANAGEMENT_ROLES
  * for dynamic access overrides. Owner always passes. Falls back to the
  * hardcoded defaults in MODULES when no override row exists.
  */
-export async function requireModuleAccess(moduleKey: string) {
+export async function requireModuleAccess(moduleKey: string, sharedFlows?: readonly string[]) {
+  if (sharedFlows) {
+    const context = await resolveProfile();
+    if (context.profile.role === "owner") return context;
+    if (context.profile.web_pages != null) {
+      const visible = await visibleModules(context.supabase, context.profile);
+      if (!visible.some(mod => sharedFlows.includes(mod.key))) redirect(await permittedHome(context.supabase, context.profile));
+      return context;
+    }
+  }
   const pageKey = pagesForModule(moduleKey)[0]?.key;
   if (pageKey) return requirePageAccess(pageKey);
 
@@ -171,7 +183,7 @@ export async function requireModuleAccess(moduleKey: string) {
     }
 
     const allowed: string[] = override?.allowed_roles ?? [...getDefaultRoles(moduleKey)];
-    if (!allowed.includes(profile.role)) redirect(roleHome(profile.role));
+    if (!allowed.includes(profile.role)) redirect(await permittedHome(supabase, profile));
   }
 
   return { supabase, profile };
@@ -223,20 +235,15 @@ async function fallbackModuleAccess(
 async function permittedHome(
   supabase: Awaited<ReturnType<typeof resolveProfile>>["supabase"],
   profile: Profile,
+  deniedPageKey?: string,
 ) {
-  if (profile.access_role_id) {
-    const { data, error } = await supabase
-      .from("role_page_permissions")
-      .select("page_key")
-      .eq("role_id", profile.access_role_id)
-      .eq("can_view", true);
-    if (error) throw new Error(`Could not resolve your permitted home page. ${friendlyError(error)}`);
-    const firstPage = (data ?? [])
-      .map((row) => getPageDefinition(row.page_key as string))
-      .find((page): page is NonNullable<typeof page> => Boolean(page && !page.href.includes("[")));
-    if (firstPage) return firstPage.href;
-  }
-  return roleHome(profile.role);
+  const deniedFlow = deniedPageKey && webFlowForPage(deniedPageKey);
+  const destinations = (await visibleModules(supabase, profile)).filter(mod => mod.key !== deniedFlow);
+  const first = destinations.find(mod => mod.href === roleHome(profile.role)) ?? destinations[0];
+  if (first) return first.href;
+  const settings = availableWebFlows(profile.role).some(flow => flow.key === "personal-settings");
+  return settings && deniedFlow !== "personal-settings" && (profile.web_pages == null || profile.web_pages.includes("personal-settings"))
+    ? "/dashboard/settings" : "/no-web-access";
 }
 
 // "Overview" and "My settings" are every signed-in user's landing/personal
@@ -275,12 +282,16 @@ export async function requirePageAccess(pageKey: string) {
   // role tightened out of a page's base roles (e.g. accountant removed from
   // an owner/manager/supervisor-only page) keeps viewing it forever via a
   // stale `can_view: true` row granted back when it was still allowed.
-  if (!page.roles.includes(profile.role)) redirect(await permittedHome(supabase, profile));
+  if (!page.roles.includes(profile.role)) redirect(await permittedHome(supabase, profile, pageKey));
 
+  if (profile.web_pages != null) {
+    if (!profile.web_pages.includes(webFlowForPage(pageKey))) redirect(await permittedHome(supabase, profile, pageKey));
+    if (!profile.access_role_custom) return { supabase, profile };
+  }
   const allowed = ALWAYS_VIEWABLE_PAGES.has(pageKey)
     ? await fallbackModuleAccess(supabase, profile, pageKey)
     : await resolvePageViewAccess(supabase, profile, pageKey);
-  if (!allowed) redirect(await permittedHome(supabase, profile));
+  if (!allowed) redirect(await permittedHome(supabase, profile, pageKey));
   return { supabase, profile };
 }
 
@@ -314,9 +325,9 @@ export async function requirePagePermission(pageKey: string, action: RolePageAct
  * specific command to its allowed roles. Use this for mutations in modules
  * that are readable by a wider audience (for example accountant read-only).
  */
-export async function requireModuleRole(moduleKey: string, allowedRoles: readonly Role[]) {
-  const { supabase, profile } = await requireModuleAccess(moduleKey);
-  if (!allowedRoles.includes(profile.role)) redirect(roleHome(profile.role));
+export async function requireModuleRole(moduleKey: string, allowedRoles: readonly Role[], sharedFlows?: readonly string[]) {
+  const { supabase, profile } = await requireModuleAccess(moduleKey, sharedFlows);
+  if (!allowedRoles.includes(profile.role)) redirect(await permittedHome(supabase, profile));
   return { supabase, profile };
 }
 

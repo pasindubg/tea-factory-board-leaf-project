@@ -732,6 +732,7 @@ function searchableForms(value: AccessorValue): string[] {
 }
 
 function valueContains(value: AccessorValue, needle: string) {
+  if (typeof value === "number" && needle.trim() && Number(needle) === value) return true;
   return searchableForms(value).some((form) => form.includes(needle));
 }
 

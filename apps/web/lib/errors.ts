@@ -144,6 +144,7 @@ export function friendlyError(err: unknown): string {
 }
 
 const DEPENDENT_RECORD_LABELS: Record<string, string> = {
+  tea_stock_reports: "tea stock recordings",
   auction_audit: "auction audit history",
   auction_bundled_dispatch_invoices: "dispatch invoices in a physical dispatch",
   auction_lots: "auction lots",

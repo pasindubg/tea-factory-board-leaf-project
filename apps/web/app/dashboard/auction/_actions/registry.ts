@@ -472,7 +472,7 @@ export async function saveBrokerGradeThreshold(formData: FormData): Promise<List
 const PREFIX_ADMIN_ROLES = ["owner", "manager", "supervisor"] as const;
 
 export async function createInvoicePrefix(formData: FormData): Promise<ListMutationResult> {
-  const { supabase, profile } = await requireProfile(PREFIX_ADMIN_ROLES);
+  const { supabase, profile } = await requireModuleRole("auction-invoice-prefixes", PREFIX_ADMIN_ROLES);
   const category = str(formData.get("category")) as InvoiceCategory;
   if (category !== "broker_invoice" && category !== "regular_invoice") {
     return { ok: false, error: "Pick a category." };
@@ -504,7 +504,7 @@ export async function createInvoicePrefix(formData: FormData): Promise<ListMutat
 }
 
 export async function activateInvoicePrefix(id: string): Promise<ListMutationResult> {
-  const { supabase, profile } = await requireProfile(PREFIX_ADMIN_ROLES);
+  const { supabase, profile } = await requireModuleRole("auction-invoice-prefixes", PREFIX_ADMIN_ROLES);
   const { data: target, error: targetError } = await supabase
     .from("invoice_number_prefixes")
     .select("id, category")

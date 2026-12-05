@@ -5,8 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { storageFor } from "@/lib/db/storage";
 import { friendlyError } from "@/lib/errors";
-import { requireProfile } from "@/lib/profile";
-import { ALL_WEB_ROLES } from "@/lib/roles";
+import { requirePageAccess, requireProfile } from "@/lib/profile";
 import { ELEVATIONS } from "./elevations";
 
 const SETTINGS_PATH = "/dashboard/settings";
@@ -48,7 +47,7 @@ function dateField(formData: FormData, name: string, label: string, allowFuture 
 }
 
 export async function savePersonalProfile(formData: FormData) {
-  const { supabase, profile } = await requireProfile(ALL_WEB_ROLES);
+  const { supabase, profile } = await requirePageAccess("personal-settings");
   const employmentType = textField(formData, "employment_type", 40);
   if (employmentType && !EMPLOYMENT_TYPES.has(employmentType)) {
     goToSettings("error", "Choose a valid employment type.");
@@ -86,7 +85,7 @@ export async function savePersonalProfile(formData: FormData) {
 }
 
 export async function changeOwnUsername(formData: FormData) {
-  const { supabase } = await requireProfile(ALL_WEB_ROLES);
+  const { supabase } = await requirePageAccess("personal-settings");
   const username = String(formData.get("username") ?? "").trim().toLowerCase();
   if (!/^[a-z0-9][a-z0-9._-]{2,39}$/.test(username)) {
     goToSettings(
@@ -103,7 +102,7 @@ export async function changeOwnUsername(formData: FormData) {
 }
 
 export async function changeOwnPassword(formData: FormData) {
-  const { profile } = await requireProfile(ALL_WEB_ROLES);
+  const { profile } = await requirePageAccess("personal-settings");
   const password = String(formData.get("password") ?? "");
   const confirmation = String(formData.get("password_confirmation") ?? "");
 

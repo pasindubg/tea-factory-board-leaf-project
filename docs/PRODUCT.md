@@ -271,3 +271,17 @@ migrations + ops scripts), `packages/api` (tRPC, first used in M6 payments),
 ## Where things stand
 
 See [MILESTONES.md](../MILESTONES.md) for the live plan and what's done.
+
+### Tea stock recording and individual access
+
+A stock taker signs in to the field app, selects an active factory tea grade,
+and records its remaining kilograms. Zero is a valid count. Each submission
+keeps its own reporter and timestamp. Dispatch Handling → Tea stock recordings
+shows the history with the standard list search and the Sri Lankan reporting day.
+
+In User Handling → Users, the owner selects an account and opens Configure
+access. Web destinations include their related record screens. Mobile flows
+can be selected independently, including stock recording alongside an existing
+field role. Each platform can inherit its role defaults or use an explicit
+selection. On sign-in the app opens an available destination. A user with an
+empty selection sees a no-access screen for that platform.

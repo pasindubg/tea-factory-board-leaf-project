@@ -60,6 +60,10 @@ const sources: Record<LovSourceKey, LovSourceDefinition> = {
     searchColumns: ["code", "name"],
     orderBy: [{ column: "code" }],
   },
+  "stock.grades": {
+    moduleKey: "stock-reports", table: "auction_grades", valueColumn: "code", labelColumn: "code",
+    descriptionColumn: "name", searchColumns: ["code", "name"], orderBy: [{ column: "code" }],
+  },
   "auction.grades": {
     moduleKey: "auction",
     table: "auction_grades",
@@ -164,7 +168,9 @@ export async function loadLovOptions(sourceKey: unknown, query: unknown, offset:
     return { ok: false, error: "Unknown LOV source." };
   }
   const definition = sources[sourceKey];
-  const { supabase } = await requireModuleAccess(definition.moduleKey);
+  const { supabase } = definition.moduleKey === "auction"
+    ? await requireModuleAccess("auction", ["auction-registry", "auction-settings", "auction-warehouses", "auction-sales", "auction-sale-detail", "auction-invoice-overview", "auction-dispatch-detail", "auction-bundled-dispatch-details", "auction-reprints"])
+    : await requireModuleAccess(definition.moduleKey);
 
   const columns = [
     definition.valueColumn,

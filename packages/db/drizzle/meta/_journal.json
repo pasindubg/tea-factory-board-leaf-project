@@ -603,6 +603,20 @@
       "when": 1795356836057,
       "tag": "0085_mobile_device_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1796411789044,
+      "tag": "0086_tea_stock_reports",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1796412176734,
+      "tag": "0087_user_feature_access",
+      "breakpoints": true
     }
   ]
 }

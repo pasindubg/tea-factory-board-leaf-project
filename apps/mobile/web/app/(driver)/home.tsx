@@ -12,7 +12,7 @@ import { useRouter } from "@/runtime/navigation";
 // Driver route view: approved cash/items for this factory. Every query carries
 // the authenticated profile's factory boundary in addition to RLS.
 export default function DriverHome() {
-  const { profile, signOut } = useSession();
+  const { profile, signOut, flows } = useSession();
   const router = useRouter();
   const [labels, setLabels] = useState<Map<string, string>>(new Map());
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -40,9 +40,9 @@ export default function DriverHome() {
         description="Money and items to hand over"
         actions={(
           <View style={{ gap: 12, alignItems: "flex-end" }}>
-            <Pressable accessibilityRole="button" onPress={() => router.push("/(field)/lines")} style={[s.button, { paddingHorizontal: 12 }]}>
+            {flows?.some(f => f.key === "registration") && <Pressable accessibilityRole="button" onPress={() => router.push("/(field)/lines")} style={[s.button, { paddingHorizontal: 12 }]}>
               <Text style={s.buttonText}>Register suppliers</Text>
-            </Pressable>
+            </Pressable>}
             <Pressable onPress={signOut} hitSlop={8}>
               <Text style={{ color: colors.green, fontSize: 14, fontWeight: "500" }}>Sign out</Text>
             </Pressable>

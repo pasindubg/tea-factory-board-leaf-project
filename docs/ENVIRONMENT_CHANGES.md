@@ -579,3 +579,9 @@ production URL. The combined deployment needs no `MOBILE_API_ORIGIN`.
   - apply migrations through `0066_supplier_documents_bucket.sql`;
   - run `db:verify-rls`, `db:verify-auth` and `db:verify-device-binding`;
   - run the repo lint and typecheck commands.
+
+Migration 0086 adds timestamped tea stock reports and the mobile Stock taker role.
+The mobile interface, shared mobile API and web ERP require the same migrated database.
+Migration 0087 adds owner-managed web and mobile selections per user. A null
+selection inherits role access. An empty selection disables that platform for
+the user. The owner retains web administration access.
