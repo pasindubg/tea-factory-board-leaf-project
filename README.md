@@ -181,3 +181,5 @@ pnpm turbo build     # builds all workspaces; must be green before a PR
 
 Issues and PRs welcome — especially from anyone who knows the Sri Lankan tea
 supply chain. Domain knowledge is as valuable here as code.
+
+environments: vercel preview = https://tea-factory-board-leaf-project-web-git-main-glm-project.vercel.app/login
