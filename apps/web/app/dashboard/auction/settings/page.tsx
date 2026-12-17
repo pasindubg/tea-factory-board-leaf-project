@@ -1,7 +1,7 @@
 import { requirePageAccess } from "@/lib/profile";
 import { loadListResource } from "@/lib/list-resource-registry";
-import { GradesTable, type GradeTableRow } from "./grades-table";
-import { ThresholdsTable, type ThresholdTableRow } from "./thresholds-table";
+import { GradesTable, type GradeTableRow } from "@/lib/modules/auction/settings/grades-table";
+import { ThresholdsTable, type ThresholdTableRow } from "@/lib/modules/auction/settings/thresholds-table";
 import { EntityListTabs } from "@/components/entity-list";
 
 export default async function AuctionSettingsPage({

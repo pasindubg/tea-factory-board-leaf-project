@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { formatFourDigitNo, formatSaleNo, saleNoKey, saleNoMatches } from "../../app/dashboard/auction/sale-number";
-import { buildCompositeInvoiceNo, invoiceSeqOf, parseCompositeInvoiceNo } from "../../app/dashboard/auction/invoice-number";
+import { formatFourDigitNo, formatSaleNo, saleNoKey, saleNoMatches } from "@/lib/modules/auction/sale-number";
+import { buildCompositeInvoiceNo, invoiceSeqOf, parseCompositeInvoiceNo } from "@/lib/modules/auction/invoice-number";
 
 /**
  * Two formatters, two OPPOSITE contracts. They were identical once, and the

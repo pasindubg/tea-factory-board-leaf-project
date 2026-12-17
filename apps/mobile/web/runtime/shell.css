@@ -4,6 +4,11 @@ body { color: #1c1917; background: #fafaf9; font: 16px system-ui, sans-serif; }
 .mobile-content { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .mobile-bar { display: flex; align-items: center; gap: 12px; padding: 8px 16px; background: white; border-block: 1px solid #e7e5e4; }
 .mobile-bar button, .notice button { color: #166534; background: white; border: 1px solid #ddd; border-radius: 8px; padding: 10px 14px; font: inherit; }
+.mobile-app-header { flex-shrink: 0; min-height: 48px; }
+.mobile-app-header strong { min-width: 0; overflow-wrap: anywhere; }
+.mobile-app-header button { min-height: 44px; cursor: pointer; }
+.mobile-bar .mobile-settings-button { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; flex-shrink: 0; background: #f0fdf4; border-color: #bbdcc5; font-weight: 600; }
+.mobile-settings { width: min(100%, 30rem); margin: 0 auto; padding: 24px 20px; box-sizing: border-box; }
 .network-overlay, .notice { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; gap: 8px; }
 .network-overlay { position: fixed; z-index: 10000; inset: 0; background: #fafaf9; }
 .network-overlay strong { font-size: 22px; }

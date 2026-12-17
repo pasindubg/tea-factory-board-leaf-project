@@ -2,6 +2,36 @@
 
 Use this file to track changes that matter when hosting or rebuilding the project in a new environment.
 
+## 2026-12-12 — Workspace policy foundation
+
+Migration `0088_workspace_policies` must precede the application rollout. It
+creates workspace settings, module grants, security policy and audit tables.
+It provisions each existing factory with the four current products and a
+unique `workspace-<factory UUID>` slug. Existing accounts with null activation
+are backfilled as active to match the previous profile behavior. Existing
+security options retain compatible values during this stage.
+
+Use a disposable local database. Apply migrations with
+`pnpm --dir packages/db db:migrate` and run the verification commands in
+[the handoff](WORKSPACE_HANDOFF.md). Seed only a disposable database. New
+factories require explicit settings, security policy and module grants.
+
+The optional server environment values below narrow the persisted access
+policy. Leave both unset to use the database policy directly. For the example
+pin, provision the same `estate` slug in the database first.
+
+```dotenv
+BLM_WORKSPACES='[{"factoryId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","slug":"estate","modules":["production"]}]'
+BLM_WORKSPACE_SLUG=estate
+```
+
+The deprecated JSON overlay is a complete allowlist and can only subtract
+products. Invalid configuration or an empty registry denies access. Move any
+pilot restrictions into the persisted grants and slugs before removing it.
+The pin can be used on its own and matches the persisted workspace slug.
+Missing, inactive or unreadable database policies deny application access.
+Keep web, mobile API and worker settings consistent.
+
 ## 2026-11-24 - Combined mobile interface and API
 
 The existing mobile Vercel project at `apps/mobile-api` builds the screens from
@@ -592,3 +622,49 @@ The mobile interface, shared mobile API and web ERP require the same migrated da
 Migration 0087 adds owner-managed web and mobile selections per user. A null
 selection inherits role access. An empty selection disables that platform for
 the user. The owner retains web administration access.
+
+## Workspace enforcement and host configuration
+
+Apply 0088 then 0089 before enabling host routing. Set BLM_WORKSPACE_HOSTS
+on both servers to a JSON object mapping exact lower-case web and mobile
+hostnames including any port to the stored slug. An example is
+`{"estate.example.com":"estate","field.example.com":"estate"}`.
+Unknown hosts and conflicting forwarded hosts are denied. Without this map
+the legacy site uses NEXT_PUBLIC_SITE_URL, VERCEL_URL or development loopback
+and resolves the workspace from the globally unique username. Configure
+the map for separate hostnames. Ensure your proxy strips untrusted headers.
+
+## Software-owner console and module isolation
+
+Migrations 0090 and 0091 follow 0089. These SQL-only changes add a restricted
+NOLOGIN role, grant audit attribution, queue and search policies, and revoke
+blanket future table grants. The migration connection must be able to create
+and assume the restricted role. On a new branch use the normal Drizzle
+migrator with DATABASE_URL set to the verified NEON_DATABASE_URL, then refresh
+the Data API schema cache. On development-01 through 0091 is already recorded.
+Never rerun seed for an existing branch.
+
+Set BLM_PLATFORM_HOST to the exact console hostname including any port.
+Set BLM_PLATFORM_USER_ID to that branch's separate Neon Auth user UUID.
+Neither value may come from a client. The console uses a separate HTTP-only
+cookie and checks the live session with a 15-minute absolute maximum.
+Leave these settings unset to close the console. Use a dedicated HTTPS host
+in production. Do not reuse a business account, create a public.users row,
+or grant the provider's admin role. Do not copy account secrets into Git,
+deploy scripts, logs or build variables.
+
+For a pending identity, use Node 20.20.2 from the repository root on a trusted
+machine with a direct Neon database connection. Use
+`bash apps/web/scripts/activate-platform.sh --development` for the local web
+environment. Confirm the displayed database host and enter the registered
+email and a new unique password at the private prompts. This only initializes
+an identity without an account credential. It cannot reset a password.
+For a separately authorized production setup use --configured with the
+verified branch's NEON_DATABASE_URL and BLM_PLATFORM_USER_ID already in the
+private shell. Keep the production console disabled until security verification.
+Sign in at /platform/login and open one workspace by slug. Module toggles
+change purchased access for everyone in that business. Existing local
+assignments can further restrict it. Accounts is reserved for future use.
+
+The retired /api/auth catch-all responds with 404. Use the direct provider
+origin for NEON_AUTH_BASE_URL and the dedicated web or mobile login handler.

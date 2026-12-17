@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { requirePageAccess } from "@/lib/profile";
-import { applyServerListSearch } from "@/lib/list-search-state";
-import { BySaleTable, type BySaleRow } from "./by-sale-table";
-import { formatFourDigitNo, formatSaleNo } from "../sale-number";
+import { applyServerListSearch } from "@/lib/framework/lists/list-search-state";
+import { BySaleTable, type BySaleRow } from "@/lib/modules/auction/dashboard/by-sale-table";
+import { formatFourDigitNo, formatSaleNo } from "@/lib/modules/auction/sale-number";
 
 // Cross-sale auction dashboard — highlights + details across ALL lots and sales.
 // Reads the committed domain tables (lots, sale_lines, valuations, settlements,

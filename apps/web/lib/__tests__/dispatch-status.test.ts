@@ -3,7 +3,7 @@ import {
   canMarkDispatched,
   canRecordDispatchGrn,
   deriveDispatchStatus,
-} from "../../app/dashboard/auction/dispatch-status";
+} from "@/lib/modules/auction/dispatch-status";
 
 const NOT_DISPATCHED = null;
 const DISPATCHED = "2026-05-07T04:30:00Z";

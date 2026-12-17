@@ -8,7 +8,7 @@ import { ConfirmationDialog } from "@/components/confirmation-dialog";
 import { LovCombobox } from "@/components/lov-combobox";
 import { InvoicePrefixMenu, displayInvoiceNo, useInvoicePrefix } from "@/components/invoice-prefix";
 import { DEFAULT_COLUMN_MIN_WIDTH, ListViewModeMenu, useListViewMode } from "@/components/list-view-mode";
-import { resolveListFields } from "@/lib/list-view-preferences";
+import { resolveListFields } from "@/lib/framework/lists/list-view-preferences";
 import { AppDrawer } from "@/components/ui/drawer";
 import {
   ListCommandToolbar,
@@ -30,10 +30,10 @@ import {
   type FrameworkListSearchState,
   type ListDefinition,
 } from "@/components/list-controls";
-import { refreshListResource } from "@/lib/list-resource-action";
-import { saveListSearchState } from "@/lib/list-search-actions";
-import { ENTITY_LIST_METADATA } from "@/lib/entity-list-metadata";
-import type { ListMutationResult } from "@/lib/list-mutations";
+import { refreshListResource } from "@/lib/framework/lists/list-resource-action";
+import { saveListSearchState } from "@/lib/framework/lists/list-search-actions";
+import { ENTITY_LIST_METADATA } from "@/lib/framework/lists/entity-list-metadata";
+import type { ListMutationResult } from "@/lib/framework/lists/list-mutations";
 import { StateMenu } from "@/components/state-menu";
 import type { ListResourceKey, ListResourceRequest, ListResourceRow } from "@/lib/list-resources";
 

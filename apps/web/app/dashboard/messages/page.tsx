@@ -1,7 +1,7 @@
 import { friendlyError } from "@/lib/errors";
 import { loadListResource } from "@/lib/list-resource-registry";
 import { requirePageAccess } from "@/lib/profile";
-import { MessagesList } from "./messages-list";
+import { MessagesList } from "@/lib/modules/leaf-handling/messages/messages-list";
 
 export default async function MessagesPage() {
   const { supabase } = await requirePageAccess("messages");

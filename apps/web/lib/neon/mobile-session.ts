@@ -1,29 +1,13 @@
 import "server-only";
-import { mobileFlowsFor, type MobileFlow } from "../user-feature-access";
-import { createHash } from "node:crypto";
+import { mobileHost } from "../workspace-host";
+import { readWorkspace, workspaceMobileFlows } from "../workspace-policy";
+import { mobileFlowsFor, type MobileFlow } from "@/lib/platform/user-feature-access";
 import { NextResponse } from "next/server";
 import { createNeonClient } from "./data-client";
 import { withTenantDataScope } from "@/lib/tenant-data";
 import { roleMayRegisterSuppliers, type Role } from "@/lib/roles";
 
-const SESSION_COOKIE = "__Secure-neon-auth.session_token";
-
-export function sessionFromSetCookie(setCookie: string[]): string | null {
-  for (const raw of setCookie) {
-    const [pair] = raw.split(";");
-    const eq = pair.indexOf("=");
-    if (eq > 0 && pair.slice(0, eq).trim() === SESSION_COOKIE) return pair.slice(eq + 1).trim();
-  }
-  return null;
-}
-
-export function cookieForSession(session: string) {
-  return `${SESSION_COOKIE}=${session}`;
-}
-
-export function mobileSessionProof(session: string) {
-  return createHash("sha256").update(decodeURIComponent(session).split(".")[0]).digest("hex");
-}
+export { sessionFromSetCookie, cookieForSession, mobileSessionProof } from "./session-cookie";
 
 export function bearer(request: Request): string | null {
   const header = request.headers.get("authorization") ?? "";
@@ -41,7 +25,8 @@ export async function mobileProfileForToken(
     db.rpc("request_uid"), db.rpc("current_factory_id"), db.rpc("device_is_bound"),
   ]);
   if (identity.error || factory.error || !identity.data || !factory.data) return unauthorized();
-  const supabase = withTenantDataScope(db, { factoryId: String(factory.data), actorUserId: String(identity.data) });
+  const scope = { factoryId: String(factory.data), actorUserId: String(identity.data) };
+  const supabase = withTenantDataScope(db, { ...scope, modules: [] });
   const { data, error } = await supabase.from("users")
     .select("id, name, role, factory_id, supplier_id, mobile_flows, web_pages, active").eq("id", String(identity.data)).maybeSingle();
   if (error || !data) return unauthorized();
@@ -52,7 +37,11 @@ export async function mobileProfileForToken(
   if (bound.error && roleMayRegisterSuppliers(profile.role)) {
     return NextResponse.json({ error: "Could not verify your mobile session. Try again." }, { status: 503 });
   }
-  return { profile, supabase, deviceBound: !bound.error && bound.data === true };
+  const workspace = await readWorkspace(supabase, profile);
+  if (!workspace || workspace.factoryId !== String(factory.data) || profile.id !== String(identity.data)) return unauthorized();
+  // Narrow before bootstrap, resource, registration and command handlers see the profile.
+  const mobile_flows = workspaceMobileFlows(workspace, profile.role, profile.mobile_flows);
+  return { profile: { ...profile, mobile_flows, workspace }, supabase: withTenantDataScope(db, { ...scope, modules: workspace.modules }), deviceBound: !bound.error && bound.data === true };
 }
 
 /** Domain requests from drivers and field officers require an active session on this phone. */
@@ -63,25 +52,11 @@ export async function requireMobileProfile(request: Request, allowedRoles: reado
     request.headers.get("x-device-id") ?? undefined,
     request.headers.get("x-mobile-session-proof") ?? undefined);
   if (caller instanceof Response) return caller;
+  const host = mobileHost(request);
+  if (!host || (host.slug && host.slug !== caller.profile.workspace.slug)) return unauthorized();
   if (roleMayRegisterSuppliers(caller.profile.role) && !caller.deviceBound) return unauthorized();
   if (flow && !mobileFlowsFor(caller.profile.role, caller.profile.mobile_flows).some(item => item.key === flow)) {
     return NextResponse.json({ error: "Your account does not have access to this mobile flow." }, { status: 403 });
   }
   return caller;
-}
-
-export type MobileCaller = { factoryId: string; role: string; deviceBound: boolean };
-
-export async function mobileCaller(request: Request): Promise<MobileCaller | null> {
-  const accessToken = bearer(request);
-  if (!accessToken) return null;
-  const deviceId = request.headers.get("x-device-id") ?? undefined;
-  const db = createNeonClient({ accessToken, deviceId });
-  const [factory, role, bound] = await Promise.all([
-    db.rpc("current_factory_id"),
-    db.rpc("current_user_role"),
-    db.rpc("device_is_bound"),
-  ]);
-  if (factory.error || role.error || !factory.data || !role.data) return null;
-  return { factoryId: String(factory.data), role: String(role.data), deviceBound: bound.data === true };
 }

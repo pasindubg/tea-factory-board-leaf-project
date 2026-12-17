@@ -1,8 +1,8 @@
 import { loadListResource } from "@/lib/list-resource-registry";
 import { requirePageAccess } from "@/lib/profile";
 import { MANAGEMENT_ROLES } from "@/lib/roles";
-import { PaymentsFilter } from "./payments-filter";
-import { PaymentsTable } from "./payments-table";
+import { PaymentsFilter } from "@/lib/modules/leaf-handling/payments/payments-filter";
+import { PaymentsTable } from "@/lib/modules/leaf-handling/payments/payments-table";
 
 export default async function PaymentsPage({
   searchParams,

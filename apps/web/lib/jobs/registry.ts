@@ -4,7 +4,7 @@ import type { JobClient } from "@/lib/jobs/auth";
 import type { JobKey, JobRunItem } from "@/lib/background-jobs";
 // Handlers are DOMAIN code and live beside the feature that owns them; this
 // import line is the only place the engine ever names one.
-import { runDispatchImportChunk } from "@/app/dashboard/blm-cloud/auction-data/_actions/dispatch-import-job";
+import { runDispatchImportChunk } from "@/lib/modules/auction/imports/_actions/dispatch-import-job";
 
 /**
  * What a background job actually does, and the contract it runs under.

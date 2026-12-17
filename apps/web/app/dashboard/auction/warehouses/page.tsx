@@ -1,6 +1,6 @@
 import { requirePageAccess } from "@/lib/profile";
 import { loadListResource } from "@/lib/list-resource-registry";
-import { WarehousesTable, type WarehouseTableRow } from "../settings/warehouses-table";
+import { WarehousesTable, type WarehouseTableRow } from "@/lib/modules/auction/settings/warehouses-table";
 
 export default async function WarehousesPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { profile } = await requirePageAccess("auction-warehouses");

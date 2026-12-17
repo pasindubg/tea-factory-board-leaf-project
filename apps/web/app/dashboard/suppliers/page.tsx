@@ -1,7 +1,7 @@
 import { friendlyError } from "@/lib/errors";
 import { loadListResource } from "@/lib/list-resource-registry";
 import { requirePageAccess } from "@/lib/profile";
-import { SuppliersTable, type CollectorOption } from "./suppliers-table";
+import { SuppliersTable, type CollectorOption } from "@/lib/modules/leaf-handling/suppliers/suppliers-table";
 
 export default async function SuppliersPage() {
   const { supabase, profile } = await requirePageAccess("suppliers");

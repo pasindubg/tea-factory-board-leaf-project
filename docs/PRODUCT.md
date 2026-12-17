@@ -254,17 +254,24 @@ mechanism — re-grouping modules into different bundles is config in
 
 Bundle composition is a business decision and must stay cheap to change — the
 mechanism is per-module keys, so re-bundling is config, not code. Mechanism:
-`factories` carries the enabled module set (written by the M11 subscription
-checkout; until then, customer zero has everything enabled); each `MODULES`
-entry in `apps/web/lib/roles.ts` declares its entitlement key; the gates check
-both dimensions. Enforcement code lands with M11 — but every module shipped
-before then must already declare its key so flipping enforcement on is trivial.
+Each `MODULES` entry in `apps/web/lib/roles.ts` declares its entitlement key.
+The workspace policy reads persisted grants through the existing authenticated
+factory identity. The migration backfills the four existing products for
+existing factories. User, role, device and personal settings remain platform
+features with existing role checks. Software owners use a separate platform login to manage grants. Business
+owners and staff share the same subscription ceiling. Restrictive database
+policies cover business tables and saved searches. Production can read the
+grade dictionary without acquiring auction write access. The current job
+queue is auction-only. The accounts product is reserved. See [workspace handoff](WORKSPACE_HANDOFF.md).
 
 **Checklist for adding a module:**
 1. Schema file under `packages/db/src/schema/<module>.ts`, exported from
    `index.ts`; migration includes `factory_id`, index, **and RLS policy**.
 2. Route group `apps/web/app/dashboard/<module>/` — `page.tsx`, `actions.ts`,
-   forms colocated. Server actions start with a `requireProfile([...roles])` gate.
+   forms colocated. Require a registered page, module or permission gate on
+   business pages and actions. A role-only check is insufficient. Declare
+   resources and searches in `apps/web/lib/platform`, register mobile commands
+   and flows, and add restrictive SQL policies before granting access.
 3. Nav + access entry in `apps/web/lib/roles.ts` (`MODULES`) — the single source
    of truth for which roles see which module — **including its entitlement key**
    (which sellable bundle it belongs to).

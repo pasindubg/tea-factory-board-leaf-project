@@ -14,6 +14,7 @@ async function cookieHeader() {
   const store = await cookies();
   return store
     .getAll()
+    .filter(c => c.name.includes("neon-auth."))
     .map((c) => `${c.name}=${c.value}`)
     .join("; ");
 }

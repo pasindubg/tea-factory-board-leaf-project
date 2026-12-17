@@ -19,15 +19,23 @@ function signIn(deviceId?: string) {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  mock.resolveEmail.mockResolvedValue("driver@example.test");
+  vi.stubEnv("BLM_WORKSPACE_HOSTS", '{"mobile.example.test":"estate"}');
+  mock.resolveEmail.mockResolvedValue({ email: "driver@example.test", id: "driver", slug: "estate" });
   mock.signIn.mockResolvedValue({ user: { id: "driver" }, setCookie: ["__Secure-neon-auth.session_token=fake.signature; Path=/"] });
   mock.token.mockResolvedValue({ token: "jwt" });
   mock.signOut.mockResolvedValue({ error: null });
-  mock.profile.mockResolvedValue({ profile: { id: "driver", role: "driver" }, supabase: { rpc: mock.rpc } });
+  mock.profile.mockResolvedValue({ profile: { id: "driver", role: "driver", workspace: { slug: "estate" }, mobile_flows: ["registration"] }, supabase: { rpc: mock.rpc } });
   mock.rpc.mockResolvedValue({ data: "claimed" });
 });
 
 describe("single active mobile session", () => {
+  it("closes a wrong-workspace session before device registration", async () => {
+    mock.profile.mockResolvedValueOnce({ profile: { id: "driver", workspace: { slug: "other" } } });
+    expect((await signIn("test-android")).status).toBe(401);
+    expect(mock.signOut).toHaveBeenCalledOnce();
+    expect(mock.rpc).not.toHaveBeenCalled();
+  });
+
   it("issues the session only after the authenticated phone claims it", async () => {
     const response = await signIn("test-android");
     expect(response.status).toBe(200);

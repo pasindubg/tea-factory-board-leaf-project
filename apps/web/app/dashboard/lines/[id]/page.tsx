@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { loadListResource } from "@/lib/list-resource-registry";
 import { requirePageAccess } from "@/lib/profile";
-import { LineDriversTable } from "./line-drivers-table";
+import { LineDriversTable } from "@/lib/modules/leaf-handling/lines/[id]/line-drivers-table";
 
 export default async function LineDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

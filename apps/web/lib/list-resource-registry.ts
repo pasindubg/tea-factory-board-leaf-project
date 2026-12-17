@@ -1,23 +1,24 @@
 import "server-only";
+import { workspaceAllows } from "@/lib/workspace-policy";
 import { NextResponse } from "next/server";
 import { requireMobileProfile } from "@/lib/neon/mobile-session";
 import { MOBILE_SUPPLIER_REGISTRATION_ROLES } from "@/lib/roles";
-import { mobileRegistrationLineIds } from "@/lib/mobile-driver-lines";
+import { mobileRegistrationLineIds } from "@/lib/modules/leaf-handling/mobile-driver-lines";
 
 import { invoiceMatchKey } from "@tea/api";
 import { JOB_DEFINITIONS, JOB_STATE_CHIPS, isJobKey, type JobKey, type JobRunStatus } from "@/lib/background-jobs";
 import { storageFor } from "@/lib/db/storage";
 import { friendlyError } from "@/lib/errors";
-import type { ListRefreshResult } from "@/lib/list-mutations";
+import type { ListRefreshResult } from "@/lib/framework/lists/list-mutations";
 import { isListResourceKey, type BackgroundJobListRow, type ListResourceKey, type ListResourceRequest, type ListResourceRow, type ListResourceSearch } from "@/lib/list-resources";
-import { parseListScopeParams, parseNoListParams, parseOptionalUuidListParams, parsePaymentPeriodParams, parseTwoUuidListParams, parseUuidListParams, parseWeighingListParams } from "@/lib/list-resource-validation";
+import { parseListScopeParams, parseNoListParams, parseOptionalUuidListParams, parsePaymentPeriodParams, parseTwoUuidListParams, parseUuidListParams, parseWeighingListParams } from "@/lib/framework/lists/list-resource-validation";
 import { requireModuleAccess, requirePageAccess, requireProfile } from "@/lib/profile";
-import { formatFourDigitNo, formatSaleNo, saleNoKey, saleNoMatches } from "@/app/dashboard/auction/sale-number";
-import { brokerSaleKey, isNotValuedLot, isUnsoldLot, soldBrokerSaleKeys, stateBucket } from "@/app/dashboard/auction/state-buckets";
-import { DOC_TYPE_LABELS, docStatus, computeActiveDocumentIds, type AuctionDocType } from "@/app/dashboard/auction/doc-status";
+import { formatFourDigitNo, formatSaleNo, saleNoKey, saleNoMatches } from "@/lib/modules/auction/sale-number";
+import { brokerSaleKey, isNotValuedLot, isUnsoldLot, soldBrokerSaleKeys, stateBucket } from "@/lib/modules/auction/state-buckets";
+import { DOC_TYPE_LABELS, docStatus, computeActiveDocumentIds, type AuctionDocType } from "@/lib/modules/auction/doc-status";
 import { ALL_WEB_ROLES, PAGE_DEFINITIONS, roleMayPerformPageAction, type Role } from "@/lib/roles";
 import { dayRange } from "@/lib/dates";
-import { mergeAdvancedQuery, mergeListCriteria, resolveListSearchState } from "@/lib/list-search-state";
+import { mergeAdvancedQuery, mergeListCriteria, resolveListSearchState } from "@/lib/framework/lists/list-search-state";
 import {
   applyAdvancedQuery,
   applyListFilters,
@@ -29,7 +30,7 @@ import {
   activeEmbeds,
   embedSelect,
   type ResourceSearchConfig,
-} from "@/lib/list-search-query";
+} from "@/lib/framework/lists/list-search-query";
 
 type AccessContext = Awaited<ReturnType<typeof requireModuleAccess>>;
 
@@ -593,7 +594,7 @@ export const resources: Record<ListResourceKey, ResourceDefinition> = {
   "users.role-page-permissions": {
     moduleKey: "roles",
     parse: parseRoleParams,
-    async load({ supabase }, params) {
+    async load({ supabase, profile }, params) {
       const roleId = params.roleId as string;
       const { data: role, error: roleError } = await supabase
         .from("access_roles")
@@ -610,7 +611,7 @@ export const resources: Record<ListResourceKey, ResourceDefinition> = {
       const saved = new Map((data ?? []).map((permission) => [permission.page_key as string, permission]));
       return {
         ok: true,
-        rows: PAGE_DEFINITIONS.map((page) => {
+        rows: PAGE_DEFINITIONS.filter(page => workspaceAllows(profile.workspace, page.moduleKey)).map((page) => {
           const permission = saved.get(page.key);
           const allowedActions = (["view", "create", "update", "delete"] as const)
             .filter((action) => roleMayPerformPageAction(role.base_role as Role, page, action));
@@ -2176,6 +2177,7 @@ export async function loadListResource<Key extends ListResourceKey>(
   const parsed = definition.parse(candidate.params);
   if (!parsed.ok) return { ok: false, error: parsed.error };
 
+  if (!definition.moduleKey && candidate.key !== "framework.search-state") return { ok: false, error: "Missing module registration." };
   const context = definition.moduleKey
     ? await requireModuleAccess(definition.moduleKey, typeof definition.sharedFlows === "function" ? definition.sharedFlows(parsed.value) : definition.sharedFlows)
     : await requireProfile(ALL_WEB_ROLES);

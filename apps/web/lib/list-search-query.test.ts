@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeEmbeds, applyListFilters, embedSelect, filterRowsByAdvancedQuery, filterRowsByCriteria, resolveSearchColumn, splitPage } from "./list-search-query";
+import { activeEmbeds, applyListFilters, embedSelect, filterRowsByAdvancedQuery, filterRowsByCriteria, resolveSearchColumn, splitPage } from "./framework/lists/list-search-query";
 
 describe("resolveSearchColumn", () => {
   it("auto-maps a plain UI key to its snake_case base column", () => {

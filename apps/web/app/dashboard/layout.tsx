@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { storageFor } from "@/lib/db/storage";
 import { requireProfile } from "@/lib/profile";
 import { ALL_WEB_ROLES, ROLE_LABELS } from "@/lib/roles";
-import { visibleModules } from "@/lib/visible-modules";
+import { visibleModules } from "@/lib/platform/visible-modules";
 import { DashboardShell } from "./dashboard-shell";
 import { ListPreferencesProvider } from "@/components/list-view-mode";
 

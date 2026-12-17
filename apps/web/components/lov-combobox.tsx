@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { fetchLovOptions } from "@/lib/list-lov-action";
-import type { LovOption, LovSourceKey } from "@/lib/list-lov";
+import { fetchLovOptions } from "@/lib/framework/lists/list-lov-action";
+import type { LovOption, LovSourceKey } from "@/lib/framework/lists/list-lov";
 
 /**
  * The framework's list-of-values picker: a typeahead that queries an

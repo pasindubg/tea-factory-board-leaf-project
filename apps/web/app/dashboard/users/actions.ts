@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { friendlyError } from "@/lib/errors";
-import type { ListMutationResult } from "@/lib/list-mutations";
+import type { ListMutationResult } from "@/lib/framework/lists/list-mutations";
 import type { ListInvalidation } from "@/lib/list-resources";
 import { requireProfile } from "@/lib/profile";
 import { type Role } from "@/lib/roles";
@@ -62,6 +62,9 @@ export async function createUser(formData: FormData): Promise<ListMutationResult
   if (!selectedRole.role) return { ok: false, error: selectedRole.error ?? "Choose a valid role." };
   const role = selectedRole.role.base_role;
 
+  if (role === "collector" && !profile.workspace.modules.includes("leaf-handling")) {
+    return { ok: false, error: "Collector accounts require the leaf handling module." };
+  }
   const created = await createAuthUser({ email, name, password });
   if (created.error || !created.id) {
     return {

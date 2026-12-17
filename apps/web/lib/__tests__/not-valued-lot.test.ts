@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { brokerSaleKey, isNotValuedLot, valuedBrokerSaleKeys } from "../../app/dashboard/auction/state-buckets";
+import { brokerSaleKey, isNotValuedLot, valuedBrokerSaleKeys } from "@/lib/modules/auction/state-buckets";
 
 // A lot is "not valued" when it is still `acknowledged` while the SAME broker's
 // SAME sale has moved on to `valued` or `sold` — the valuation for that group

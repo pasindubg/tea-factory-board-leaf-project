@@ -1,5 +1,5 @@
 import { loadListResource } from "@/lib/list-resource-registry";
-import { SupplierRequestLists } from "./requests-lists";
+import { SupplierRequestLists } from "@/lib/modules/leaf-handling/requests/requests-lists";
 
 export default async function RequestsPage() {
   const requestResource = await loadListResource({ key: "communications.supplier-requests" });

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const gates = vi.hoisted(() => ({ page: vi.fn(), module: vi.fn(), revalidate: vi.fn() }));
 vi.mock("@/lib/profile", () => ({ requirePagePermission: gates.page, requireModuleAccess: gates.module }));
 vi.mock("next/cache", () => ({ revalidatePath: gates.revalidate }));
-import { createDriver, updateDriver } from "@/app/dashboard/drivers/actions";
+import { createDriver, updateDriver } from "@/lib/modules/leaf-handling/drivers/actions";
 import { loadLovOptions } from "@/lib/list-lov-registry";
 import { withTenantDataScope } from "@/lib/tenant-data";
 
@@ -44,7 +44,7 @@ beforeEach(() => {
     drivers: [{ id: "own-driver", factory_id: "factory-a" }, { id: "foreign-driver", factory_id: "factory-b" }],
   };
   const profile = { id: "owner", role: "owner", factory_id: "factory-a" };
-  const supabase = withTenantDataScope(client() as never, { factoryId: profile.factory_id, actorUserId: profile.id });
+  const supabase = withTenantDataScope(client() as never, { factoryId: profile.factory_id, modules: ["leaf-handling", "production"], actorUserId: profile.id });
   gates.page.mockResolvedValue({ supabase, profile }); gates.module.mockResolvedValue({ supabase, profile });
 });
 

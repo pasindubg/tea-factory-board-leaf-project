@@ -1,5 +1,5 @@
 import { loadListResource } from "@/lib/list-resource-registry";
-import { DriversTable } from "./drivers-table";
+import { DriversTable } from "@/lib/modules/leaf-handling/drivers/drivers-table";
 
 export default async function DriversPage() {
   const driverResource = await loadListResource({ key: "leaf.drivers" });

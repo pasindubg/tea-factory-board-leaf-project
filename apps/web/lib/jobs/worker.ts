@@ -75,7 +75,7 @@ export async function runChunk(run: JobRun, selfBase: string | null) {
   }
 
   // Re-read per claim: a job queued days ago must not carry rights since lost.
-  const built = await buildJobActor(run.startedBy);
+  const built = await buildJobActor(run.startedBy, run.factoryId);
   if (!built.actor) return fail(built.error);
   const actor = built.actor;
   const supabase = actor.supabase;

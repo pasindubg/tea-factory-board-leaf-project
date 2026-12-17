@@ -1,8 +1,9 @@
 "use server";
 
+import { workspaceAllows } from "@/lib/workspace-policy";
 import { revalidatePath } from "next/cache";
 import { friendlyError } from "@/lib/errors";
-import type { ListMutationResult } from "@/lib/list-mutations";
+import type { ListMutationResult } from "@/lib/framework/lists/list-mutations";
 import { requireProfile } from "@/lib/profile";
 import {
   CUSTOMIZABLE_BASE_ROLES,
@@ -44,7 +45,7 @@ export async function createAccessRole(formData: FormData): Promise<ListMutation
   // Every page receives an explicit deny row. The owner selects the allowed
   // pages/actions next; a custom role therefore starts with no access.
   const { error: permissionError } = await supabase.from("role_page_permissions").insert(
-    PAGE_DEFINITIONS.map((page) => ({
+    PAGE_DEFINITIONS.filter(page => workspaceAllows(profile.workspace, page.moduleKey)).map((page) => ({
       factory_id: profile.factory_id,
       role_id: role.id,
       page_key: page.key,
@@ -111,7 +112,7 @@ export async function saveRolePagePermissions(formData: FormData): Promise<ListM
   if (roleError) return { ok: false, error: friendlyError(roleError) };
   if (!role) return { ok: false, error: "Role not found." };
 
-  const rows = PAGE_DEFINITIONS.map((page) => {
+  const rows = PAGE_DEFINITIONS.filter(page => workspaceAllows(profile.workspace, page.moduleKey)).map((page) => {
     const selected = (action: "view" | "create" | "update" | "delete") =>
       roleMayPerformPageAction(role.base_role as Role, page, action) && formData.get(`perm_${page.key}_${action}`) === "on";
     const canCreate = selected("create");

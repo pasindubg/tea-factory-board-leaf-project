@@ -1,9 +1,9 @@
 import { redirect } from "next/navigation";
 import { requirePageAccess } from "@/lib/profile";
 import { loadListResource } from "@/lib/list-resource-registry";
-import { colomboToday, nextDispatchNo } from "../_actions/_shared";
-import { resolveInvoicePrefix } from "../invoice-number";
-import { NewBrokerInvoiceBootstrap } from "./new-broker-invoice-bootstrap";
+import { colomboToday, nextDispatchNo } from "@/lib/modules/auction/_actions/_shared";
+import { resolveInvoicePrefix } from "@/lib/modules/auction/invoice-number";
+import { NewBrokerInvoiceBootstrap } from "@/lib/modules/auction/new/new-broker-invoice-bootstrap";
 
 /**
  * Fallback landing spot for "Dispatch Invoice Details" nav/redirects: if any broker

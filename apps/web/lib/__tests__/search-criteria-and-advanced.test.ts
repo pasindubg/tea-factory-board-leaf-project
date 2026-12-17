@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterRowsByAdvancedQuery, filterRowsByCriteria } from "../list-search-query";
+import { filterRowsByAdvancedQuery, filterRowsByCriteria } from "@/lib/framework/lists/list-search-query";
 import { canonicaliseAdvancedQuery } from "../../components/list-controls";
 
 /**

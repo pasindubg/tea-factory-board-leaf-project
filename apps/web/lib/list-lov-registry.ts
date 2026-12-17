@@ -2,8 +2,8 @@ import "server-only";
 
 import { friendlyError } from "@/lib/errors";
 import { requireModuleAccess } from "@/lib/profile";
-import { applyListPage, splitPage } from "@/lib/list-search-query";
-import { isLovSourceKey, LOV_PAGE_SIZE, type LovOption, type LovResult, type LovSourceKey } from "@/lib/list-lov";
+import { applyListPage, splitPage } from "@/lib/framework/lists/list-search-query";
+import { isLovSourceKey, LOV_PAGE_SIZE, type LovOption, type LovResult, type LovSourceKey } from "@/lib/framework/lists/list-lov";
 
 /**
  * Server-owned allowlist backing every framework LOV combobox.

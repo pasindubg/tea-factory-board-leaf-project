@@ -2,10 +2,10 @@ import Link from "next/link";
 import { storageFor } from "@/lib/db/storage";
 import { requirePageAccess } from "@/lib/profile";
 import { loadListResource } from "@/lib/list-resource-registry";
-import { DispatchDetailEditor } from "./dispatch-detail-editor";
-import { colomboToday, nextDispatchNo } from "../_actions/_shared";
-import { formatFourDigitNo, formatSaleNo } from "../sale-number";
-import { resolveInvoicePrefix } from "../invoice-number";
+import { DispatchDetailEditor } from "@/lib/modules/auction/[saleId]/dispatch-detail-editor";
+import { colomboToday, nextDispatchNo } from "@/lib/modules/auction/_actions/_shared";
+import { formatFourDigitNo, formatSaleNo } from "@/lib/modules/auction/sale-number";
+import { resolveInvoicePrefix } from "@/lib/modules/auction/invoice-number";
 
 export default async function SaleDetailPage({
   params,

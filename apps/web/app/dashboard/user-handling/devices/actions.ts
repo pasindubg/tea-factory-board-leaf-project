@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { friendlyError } from "@/lib/errors";
-import type { ListMutationResult } from "@/lib/list-mutations";
+import type { ListMutationResult } from "@/lib/framework/lists/list-mutations";
 import { requirePagePermission } from "@/lib/profile";
 
 const DEVICES_PATH = "/dashboard/user-handling/devices";

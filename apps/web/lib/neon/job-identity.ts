@@ -65,6 +65,11 @@ export async function jobRunnerToken(factoryId: string): Promise<string> {
 }
 
 export async function factoryOfUser(userId: string): Promise<string | null> {
-  const [row] = await ownerDb()`select factory_id from public.users where id = ${userId}`;
+  const [row] = await ownerDb()`select u.factory_id from public.users u
+    join public.workspace_settings w using(factory_id)
+    join public.workspace_security_policies s using(factory_id)
+    join public.workspace_module_grants g using(factory_id)
+    where u.id = ${userId} and u.active is true and u.role = 'owner' and w.active
+      and g.module = 'auction' and not s.require_mfa and not s.require_device_approval`;
   return (row?.factory_id as string | undefined) ?? null;
 }

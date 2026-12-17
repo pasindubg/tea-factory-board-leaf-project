@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { hasOrBranches, splitAdvancedQueryGroups } from "../list-query-groups";
-import { filterRowsByAdvancedQuery } from "../list-search-query";
+import { hasOrBranches, splitAdvancedQueryGroups } from "@/lib/framework/lists/list-query-groups";
+import { filterRowsByAdvancedQuery } from "@/lib/framework/lists/list-search-query";
 
 describe("splitAdvancedQueryGroups", () => {
   it("treats whitespace and & as the same AND", () => {

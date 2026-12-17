@@ -1,5 +1,5 @@
 import "server-only";
-import { mobileFlowsFor } from "./user-feature-access";
+import { mobileFlowsFor } from "./platform/user-feature-access";
 import { NextResponse } from "next/server";
 import { requireMobileProfile } from "@/lib/neon/mobile-session";
 import { MOBILE_APP_ROLES } from "@/lib/roles";

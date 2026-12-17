@@ -36,7 +36,7 @@ function fakeClient(singleResult?: { data: unknown; error: unknown }) {
   };
   const scoped = withTenantDataScope(client as never, {
     factoryId: "factory-1",
-    actorUserId: "user-1",
+    actorUserId: "user-1", modules: ["auction", "leaf-handling", "production"],
   });
   return { scoped, queries };
 }
@@ -126,5 +126,26 @@ describe("tenant data boundary", () => {
   it("does not mislabel non-delete database errors", () => {
     expect(friendlyDeleteError({ code: "23505", message: "duplicate key" }))
       .toBe("This record already exists (duplicate).");
+  });
+});
+
+describe("subscription boundary", () => {
+  it("denies calls before reaching the client, including unregistered RPCs", () => {
+    const scoped = withTenantDataScope({} as never, { factoryId: "a", actorUserId: "owner", modules: [] });
+    for (const table of ["suppliers", "auction_sales", "tea_stock_reports", "BACKGROUND_JOB_RUNS"]) {
+      expect(() => scoped.from(table)).toThrow("unavailable");
+    }
+    for (const rpc of ["confirm_dispatch_bag", "approve_supplier_request", "new_rpc", "constructor"]) {
+      expect(() => scoped.rpc(rpc)).toThrow("unavailable");
+    }
+    expect(() => scoped.schema("public")).toThrow("registered");
+  });
+
+  it("allows production to read grades without auction write access", () => {
+    const client = { from: () => new FakeQuery() };
+    const scoped = withTenantDataScope(client as never, { factoryId: "a", actorUserId: "staff", modules: ["production"] });
+    expect(() => scoped.from("auction_grades").select("code")).not.toThrow();
+    expect(() => scoped.from("auction_grades").update({ active: false })).toThrow("unavailable");
+    expect(() => scoped.from("auction_sales")).toThrow("unavailable");
   });
 });

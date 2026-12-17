@@ -7,7 +7,7 @@ import { colors, s } from "@/lib/theme";
 import type { LineRow } from "@/lib/types";
 
 export default function Lines() {
-  const { profile, flows, signOut } = useSession();
+  const { profile, flows } = useSession();
   const router = useRouter();
   return (
     <SafeAreaView style={s.screen} edges={["bottom"]}>
@@ -22,7 +22,6 @@ export default function Lines() {
                 <Text style={{ color: colors.green }}>Driver home</Text>
               </Pressable>
             )}
-            <Pressable accessibilityRole="button" onPress={signOut}><Text style={s.linkText}>Sign out</Text></Pressable>
           </View>
         )}
         keyExtractor={(line) => line.id}

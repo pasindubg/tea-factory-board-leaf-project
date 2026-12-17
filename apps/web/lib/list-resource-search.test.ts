@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { resources } from "./list-resource-registry";
-import { applyListFilters, filterRowsByCriteria, resolveSearchColumn } from "./list-search-query";
+import { applyListFilters, filterRowsByCriteria, resolveSearchColumn } from "./framework/lists/list-search-query";
 
 // A locked role's criteria must reach the database, not just the rows already
 // fetched — otherwise every row is shipped to the server component and only

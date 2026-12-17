@@ -1,19 +1,10 @@
 import "server-only";
-import { randomBytes, randomUUID, scryptSync } from "node:crypto";
+import { hashPassword } from "./password";
+export { hashPassword } from "./password";
+import { randomUUID } from "node:crypto";
 import { ownerDb } from "./owner-db";
 
 type Result = { error: string | null; code?: string };
-
-export function hashPassword(password: string) {
-  const salt = randomBytes(16).toString("hex");
-  const key = scryptSync(password.normalize("NFKC"), salt, 64, {
-    N: 16384,
-    r: 16,
-    p: 1,
-    maxmem: 128 * 16384 * 16 * 2,
-  });
-  return `${salt}:${key.toString("hex")}`;
-}
 
 export async function createAuthUser(input: {
   email: string;

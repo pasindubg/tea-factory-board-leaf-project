@@ -1,6 +1,6 @@
 import { requirePageAccess } from "@/lib/profile";
 import { loadListResource } from "@/lib/list-resource-registry";
-import { ApprovalsTable } from "./approvals-table";
+import { ApprovalsTable } from "@/lib/modules/auction/prefix-approvals/approvals-table";
 
 export default async function PrefixApprovalsPage() {
   await requirePageAccess("auction-prefix-approvals");

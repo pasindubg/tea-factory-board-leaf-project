@@ -1,6 +1,6 @@
 import { requirePageAccess } from "@/lib/profile";
 import { loadListResource } from "@/lib/list-resource-registry";
-import { PrefixesTable, type PrefixTableRow } from "./prefixes-table";
+import { PrefixesTable, type PrefixTableRow } from "@/lib/modules/auction/invoice-prefixes/prefixes-table";
 
 export default async function InvoicePrefixesPage() {
   const { profile } = await requirePageAccess("auction-invoice-prefixes");

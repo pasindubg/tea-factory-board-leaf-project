@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   assessBagWeight, confirmDispatchBag, createPendingBags, isDispatchBagCheckComplete,
   isLotBagDispatchComplete, kgToGrams, type BagWeightPolicy, type ScaleReading,
-} from "../dispatch-bags";
+} from "@/lib/modules/auction/dispatches/dispatch-bags";
 import { PAGE_DEFINITIONS } from "../roles";
 
 const policy: BagWeightPolicy = { targetGrams: 32_000, underToleranceGrams: 100, overToleranceGrams: 150 };

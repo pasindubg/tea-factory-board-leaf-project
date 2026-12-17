@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({ gate: vi.fn(), load: vi.fn(), dispatch: vi.fn(
 vi.mock("@/lib/profile", () => ({ requirePageAccess: mocks.gate }));
 vi.mock("@/lib/list-resource-registry", () => ({ loadListResource: mocks.load }));
 vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("NOT_FOUND"); } }));
-vi.mock("@/app/dashboard/auction/dispatches/lot-bag-detail", () => ({ LotBagDetail: () => null }));
+vi.mock("@/lib/modules/auction/dispatches/lot-bag-detail", () => ({ LotBagDetail: () => null }));
 
 import Page from "@/app/dashboard/auction/dispatches/[dispatchId]/lots/[lotId]/page";
 

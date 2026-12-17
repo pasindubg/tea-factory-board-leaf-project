@@ -2,7 +2,7 @@ import { friendlyError } from "@/lib/errors";
 import { loadListResource } from "@/lib/list-resource-registry";
 import { requirePageAccess } from "@/lib/profile";
 import { MANAGEMENT_ROLES } from "@/lib/roles";
-import { AdjustmentsTable } from "./adjustments-table";
+import { AdjustmentsTable } from "@/lib/modules/leaf-handling/payments/adjustments/adjustments-table";
 
 export default async function AdjustmentsPage() {
   const { supabase, profile } = await requirePageAccess("payment-adjustments");

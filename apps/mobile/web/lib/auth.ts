@@ -107,7 +107,7 @@ async function refresh(): Promise<AccessToken | null> {
   const previous = session;
   let res: Response;
   try {
-    res = await post("/api/mobile/token", { bearer: previous });
+    res = await post("/api/mobile/token", { bearer: previous, deviceId: (await getDevice())?.deviceId });
   } catch {
     throw new Error("Could not reach the server. Check your connection.");
   }

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useSession } from "@/lib/session";
-import { s } from "@/lib/theme";
+import { colors, s } from "@/lib/theme";
 
 export function SignOutButton() {
   const { signOut } = useSession();
@@ -21,15 +21,15 @@ export function SignOutButton() {
   }
 
   return (
-    <View style={{ marginTop: 20, gap: 12 }}>
+    <View style={{ gap: 12 }}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ disabled: busy, busy }}
         disabled={busy}
         onPress={handleSignOut}
-        style={[s.button, busy && s.buttonDisabled]}
+        style={[s.button, { backgroundColor: colors.danger, minHeight: 48, justifyContent: "center" }, busy && s.buttonDisabled]}
       >
-        <Text style={s.buttonText}>{busy ? "Signing out…" : "Sign out and switch account"}</Text>
+        <Text style={s.buttonText}>{busy ? "Logging out…" : "Log out"}</Text>
       </Pressable>
       {error && (
         <View style={s.errorBox} accessibilityRole="alert">

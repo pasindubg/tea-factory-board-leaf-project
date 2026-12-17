@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatSaleNo, saleNoMatches } from "../../app/dashboard/auction/sale-number";
+import { formatSaleNo, saleNoMatches } from "@/lib/modules/auction/sale-number";
 
 describe("formatSaleNo", () => {
   it("always renders numeric sale values with four digits", () => {

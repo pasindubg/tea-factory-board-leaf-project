@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SALES_OVERVIEW_COLUMNS } from "../../app/dashboard/auction/sales/sales-overview-table";
+import { SALES_OVERVIEW_COLUMNS } from "@/lib/modules/auction/sales/sales-overview-table";
 
 describe("sales overview fields", () => {
   it("includes every sale-detail summary field once", () => {

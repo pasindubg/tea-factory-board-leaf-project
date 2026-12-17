@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { listViewStorageKey, parseListViewPreferences, resolveListFields, type ListViewPreferences } from "@/lib/list-view-preferences";
+import { listViewStorageKey, parseListViewPreferences, resolveListFields, type ListViewPreferences } from "@/lib/framework/lists/list-view-preferences";
 import { showAppToast } from "@/components/action-feedback";
 import { AppDrawer } from "@/components/ui/drawer";
 import { AppButton } from "@/components/ui/button";

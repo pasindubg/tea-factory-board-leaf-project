@@ -1,8 +1,8 @@
 import { collectorForUser, requirePageAccess } from "@/lib/profile";
 import { friendlyError } from "@/lib/errors";
 import { loadListResource } from "@/lib/list-resource-registry";
-import { WeighingsFilter } from "./weighings-filter";
-import { WeighingsTable } from "./weighings-table";
+import { WeighingsFilter } from "@/lib/modules/leaf-handling/weighings/weighings-filter";
+import { WeighingsTable } from "@/lib/modules/leaf-handling/weighings/weighings-table";
 
 export default async function WeighingsPage({
   searchParams,

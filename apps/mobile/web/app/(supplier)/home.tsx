@@ -11,7 +11,7 @@ import type { RequestType } from "@/lib/types";
 // Request types remain server-driven: new factory configuration appears after
 // a component-local refresh without an app release or route reload.
 export default function SupplierHome() {
-  const { profile, supplier, signOut, flows } = useSession();
+  const { profile, supplier, flows } = useSession();
   const router = useRouter();
   const [unread, setUnread] = useState(0);
 
@@ -27,11 +27,6 @@ export default function SupplierHome() {
         loadRows={loadRows}
         title={`Hello${supplier ? `, ${supplier.name.split(" ")[0]}` : ""}`}
         description="What would you like to request?"
-        actions={(
-          <Pressable onPress={signOut} hitSlop={8}>
-            <Text style={{ color: colors.green, fontSize: 14, fontWeight: "500" }}>Sign out</Text>
-          </Pressable>
-        )}
         keyExtractor={(item) => item.id}
         contentContainerStyle={s.pad}
         emptyMessage="No request types available yet — your factory will enable these soon."

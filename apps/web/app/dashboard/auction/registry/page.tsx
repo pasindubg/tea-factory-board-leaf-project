@@ -1,8 +1,8 @@
 import { requirePageAccess } from "@/lib/profile";
 import { loadListResource } from "@/lib/list-resource-registry";
-import { BrokersTable, type BrokerRow } from "./brokers-table";
-import { RatesTable, type RateRow } from "./rates-table";
-import { MarksTable, type MarkRow } from "./marks-table";
+import { BrokersTable, type BrokerRow } from "@/lib/modules/auction/registry/brokers-table";
+import { RatesTable, type RateRow } from "@/lib/modules/auction/registry/rates-table";
+import { MarksTable, type MarkRow } from "@/lib/modules/auction/registry/marks-table";
 import { EntityListTabs } from "@/components/entity-list";
 
 export default async function RegistryPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {

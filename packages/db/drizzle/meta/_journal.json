@@ -617,6 +617,34 @@
       "when": 1796412176734,
       "tag": "0087_user_feature_access",
       "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1797087250022,
+      "tag": "0088_workspace_policies",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1797422400000,
+      "tag": "0089_workspace_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1797422400001,
+      "tag": "0090_platform_modules",
+      "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1797422400002,
+      "tag": "0091_workspace_resources",
+      "breakpoints": true
     }
   ]
 }

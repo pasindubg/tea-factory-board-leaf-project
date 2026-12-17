@@ -1,5 +1,5 @@
 import { loadListResource } from "@/lib/list-resource-registry";
-import { VehiclesTable } from "./vehicles-table";
+import { VehiclesTable } from "@/lib/modules/leaf-handling/vehicles/vehicles-table";
 
 export default async function VehiclesPage() {
   const vehicleResource = await loadListResource({ key: "leaf.vehicles" });

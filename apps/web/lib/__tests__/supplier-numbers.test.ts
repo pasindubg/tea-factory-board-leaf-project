@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const gates = vi.hoisted(() => ({ page: vi.fn() }));
 vi.mock("@/lib/profile", () => ({ requirePagePermission: gates.page }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-import { createSupplier, updateSupplier } from "@/app/dashboard/suppliers/actions";
+import { createSupplier, updateSupplier } from "@/lib/modules/leaf-handling/suppliers/actions";
 import { withTenantDataScope } from "@/lib/tenant-data";
 
 let writes: Record<string, unknown>[];
@@ -29,7 +29,7 @@ beforeEach(() => {
     };
     return query;
   } };
-  gates.page.mockResolvedValue({ profile: { factory_id: "own-factory", id: "office" }, supabase: withTenantDataScope(client as never, { factoryId: "own-factory", actorUserId: "office" }) });
+  gates.page.mockResolvedValue({ profile: { factory_id: "own-factory", id: "office" }, supabase: withTenantDataScope(client as never, { factoryId: "own-factory", modules: ["leaf-handling", "production"], actorUserId: "office" }) });
 });
 
 describe("office customer number assignment", () => {

@@ -1,4 +1,4 @@
-import { PaymentsNav } from "./payments-nav";
+import { PaymentsNav } from "@/lib/modules/leaf-handling/payments/payments-nav";
 
 // The payments module is readable by dynamically entitled roles; individual
 // mutations narrow access to management or owner-only commands server-side.

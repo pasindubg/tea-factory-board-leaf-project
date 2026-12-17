@@ -3,7 +3,7 @@ import { requireMobileProfile } from "@/lib/neon/mobile-session";
 import { MOBILE_SUPPLIER_REGISTRATION_ROLES } from "@/lib/roles";
 import { friendlyError } from "@/lib/errors";
 import { objectExists } from "@/lib/neon/storage";
-import { mobileRegistrationLineIds } from "@/lib/mobile-driver-lines";
+import { mobileRegistrationLineIds } from "@/lib/modules/leaf-handling/mobile-driver-lines";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const invalid = (error: string, status = 400) => NextResponse.json({ error }, { status });

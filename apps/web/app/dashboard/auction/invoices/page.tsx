@@ -1,7 +1,7 @@
 import { requirePageAccess } from "@/lib/profile";
 import { loadListResource } from "@/lib/list-resource-registry";
-import { formatSaleNo } from "../sale-number";
-import { InvoiceOverviewTable } from "./invoice-overview-table";
+import { formatSaleNo } from "@/lib/modules/auction/sale-number";
+import { InvoiceOverviewTable } from "@/lib/modules/auction/invoices/invoice-overview-table";
 
 export default async function InvoiceOverviewPage() {
   const { supabase, profile } = await requirePageAccess("auction-invoice-overview");

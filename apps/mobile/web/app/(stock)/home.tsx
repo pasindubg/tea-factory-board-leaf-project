@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { readResource, runCommand } from "@/lib/api";
-import { SignOutButton } from "@/components/SignOutButton";
 
 type Grade = { code: string; name: string };
 
@@ -65,6 +64,5 @@ export default function StockHome() {
     {error && <p role="alert">{error}</p>}
     {((error && !grades) || grades?.length === 0) && <button onClick={() => { setError(""); setGrades(null); setAttempt(attempt + 1); }}>Reload grades</button>}
     {receipt && <p role="status">{receipt}</p>}
-    <SignOutButton />
   </section>;
 }

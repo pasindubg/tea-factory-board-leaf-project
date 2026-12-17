@@ -29,7 +29,7 @@ beforeEach(() => {
       return query;
     },
   };
-  gate.mockResolvedValue({ supabase: withTenantDataScope(client as never, { factoryId: "factory-a", actorUserId: "owner" }) });
+  gate.mockResolvedValue({ profile: { factory_id: "factory-a", workspace: { factoryId: "factory-a", slug: "factory-a", modules: ["production", "leaf-handling"] } }, supabase: withTenantDataScope(client as never, { factoryId: "factory-a", modules: ["leaf-handling", "production"], actorUserId: "owner" }) });
 });
 function selections() {
   const form = new FormData();

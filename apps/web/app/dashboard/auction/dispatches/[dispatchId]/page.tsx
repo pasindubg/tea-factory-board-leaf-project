@@ -1,12 +1,12 @@
 import { notFound } from "next/navigation";
 import { requirePageAccess } from "@/lib/profile";
-import { applyServerListSearch } from "@/lib/list-search-state";
+import { applyServerListSearch } from "@/lib/framework/lists/list-search-state";
 import { loadListResource } from "@/lib/list-resource-registry";
-import { formatFourDigitNo, formatSaleNo } from "../../sale-number";
-import { DispatchDetailLists, type DispatchInvoiceRow, type DispatchLotRow } from "../dispatch-detail-lists";
-import { DispatchDetailView } from "../dispatch-detail-view";
-import { type PhysicalDispatchListRow } from "../dispatch-list";
-import { DISPATCH_STATUSES, type DispatchStatus } from "../../dispatch-status";
+import { formatFourDigitNo, formatSaleNo } from "@/lib/modules/auction/sale-number";
+import { DispatchDetailLists, type DispatchInvoiceRow, type DispatchLotRow } from "@/lib/modules/auction/dispatches/dispatch-detail-lists";
+import { DispatchDetailView } from "@/lib/modules/auction/dispatches/dispatch-detail-view";
+import { type PhysicalDispatchListRow } from "@/lib/modules/auction/dispatches/dispatch-list";
+import { DISPATCH_STATUSES, type DispatchStatus } from "@/lib/modules/auction/dispatch-status";
 
 type Invoice = { id: string; sale_no: string; dispatch_date: string | null; sale_date: string | null; status: string; brokers: { name: string } | null; marks: { code: string; name: string | null } | null; auction_lots: Lot[] | null };
 type Lot = {
