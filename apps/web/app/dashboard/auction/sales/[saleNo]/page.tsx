@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { reconcileValuation } from "@tea/api";
-import { loadSaleRevenueCheck } from "../../_actions/revenue-check";
+import { loadSaleRevenueCheck } from "@/lib/modules/auction/_actions/revenue-check";
 import {
   DetailField,
   DetailRecordPanel,
@@ -8,18 +8,18 @@ import {
 import { EntityListTabs } from "@/components/entity-list";
 import { requirePageAccess } from "@/lib/profile";
 import { loadListResource } from "@/lib/list-resource-registry";
-import { applyServerListSearch } from "@/lib/list-search-state";
-import { brokerSaleKey, isNotValuedLot, isUnsoldLot, soldBrokerSaleKeys, stateBucket, valuedBrokerSaleKeys } from "../../state-buckets";
-import { brokerInvoiceRank } from "../../dispatch-status";
-import { formatFourDigitNo, formatSaleNo, saleNoKey, saleNoMatches } from "../../sale-number";
-import { money } from "../../format";
-import { DispatchesInSaleTable, type DispatchInSaleRow } from "./dispatches-in-sale-table";
-import { SaleLinesTable } from "./sale-lines-table";
-import { SalesSideList, type SaleSideListRow } from "./sales-side-list";
-import { SalesReconciliationAssistant, type SalesReconciliationGroup } from "./sales-reconciliation-assistant";
-import { SaleDetailWorkspace } from "./sale-detail-workspace";
-import { SaleDocumentsTable, type SaleDocumentRow } from "./sale-documents-table";
-import { DOC_TYPE_LABELS, docStatus, computeActiveDocumentIds, type AuctionDocType } from "../../doc-status";
+import { applyServerListSearch } from "@/lib/framework/lists/list-search-state";
+import { brokerSaleKey, isNotValuedLot, isUnsoldLot, soldBrokerSaleKeys, stateBucket, valuedBrokerSaleKeys } from "@/lib/modules/auction/state-buckets";
+import { brokerInvoiceRank } from "@/lib/modules/auction/dispatch-status";
+import { formatFourDigitNo, formatSaleNo, saleNoKey, saleNoMatches } from "@/lib/modules/auction/sale-number";
+import { money } from "@/lib/modules/auction/format";
+import { DispatchesInSaleTable, type DispatchInSaleRow } from "@/lib/modules/auction/sales/[saleNo]/dispatches-in-sale-table";
+import { SaleLinesTable } from "@/lib/modules/auction/sales/[saleNo]/sale-lines-table";
+import { SalesSideList, type SaleSideListRow } from "@/lib/modules/auction/sales/[saleNo]/sales-side-list";
+import { SalesReconciliationAssistant, type SalesReconciliationGroup } from "@/lib/modules/auction/sales/[saleNo]/sales-reconciliation-assistant";
+import { SaleDetailWorkspace } from "@/lib/modules/auction/sales/[saleNo]/sale-detail-workspace";
+import { SaleDocumentsTable, type SaleDocumentRow } from "@/lib/modules/auction/sales/[saleNo]/sale-documents-table";
+import { DOC_TYPE_LABELS, docStatus, computeActiveDocumentIds, type AuctionDocType } from "@/lib/modules/auction/doc-status";
 
 const SEARCH_PANEL_ID = "auction-sale-detail-search";
 

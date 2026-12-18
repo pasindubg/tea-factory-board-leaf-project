@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isListResourceKey, listResourceIdentity } from "./list-resources";
-import { parseNoListParams, parsePaymentPeriodParams, parseTwoUuidListParams, parseUuidListParams, parseWeighingListParams } from "./list-resource-validation";
+import { parseNoListParams, parsePaymentPeriodParams, parseTwoUuidListParams, parseUuidListParams, parseWeighingListParams } from "./framework/lists/list-resource-validation";
 
 describe("framework list resource boundary", () => {
   it("recognizes only allowlisted opaque resource keys", () => {

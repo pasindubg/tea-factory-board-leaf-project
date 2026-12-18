@@ -4,12 +4,12 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type Keyboard
 import { FrameworkList, TabView, type FrameworkListProps } from "@tea/ui";
 import { showAppToast } from "@/components/action-feedback";
 import { LovCombobox } from "@/components/lov-combobox";
-import type { LovSourceKey } from "@/lib/list-lov";
-import { splitAdvancedQueryGroups } from "@/lib/list-query-groups";
-import { refreshListResource } from "@/lib/list-resource-action";
-import { listLockableRoles, removeListSearchLock, saveListSearchLock, saveListSearchState } from "@/lib/list-search-actions";
+import type { LovSourceKey } from "@/lib/framework/lists/list-lov";
+import { splitAdvancedQueryGroups } from "@/lib/framework/lists/list-query-groups";
+import { refreshListResource } from "@/lib/framework/lists/list-resource-action";
+import { listLockableRoles, removeListSearchLock, saveListSearchLock, saveListSearchState } from "@/lib/framework/lists/list-search-actions";
 import type { Role } from "@/lib/roles";
-import type { ListMutationResult, ListRefreshResult } from "@/lib/list-mutations";
+import type { ListMutationResult, ListRefreshResult } from "@/lib/framework/lists/list-mutations";
 import { listResourceIdentity, type ListInvalidation, type ListResourceKey, type ListResourceRequest, type ListResourceRow, type ListResourceSearch } from "@/lib/list-resources";
 
 // Deliberately excludes "manager" (and "owner"): both are always exempt from

@@ -4,7 +4,7 @@ export type NeonSession = {
 };
 
 function authBaseUrl() {
-  const url = process.env.NEXT_PUBLIC_NEON_AUTH_BASE_URL;
+  const url = process.env.NEON_AUTH_BASE_URL ?? process.env.NEXT_PUBLIC_NEON_AUTH_BASE_URL;
   if (!url) throw new Error("NEXT_PUBLIC_NEON_AUTH_BASE_URL must be set");
   return url.replace(/\/$/, "");
 }

@@ -32,22 +32,62 @@ const routes: Record<string, { screen: ComponentType; label?: string }> = {
   "/(app)/records": { screen: Records },
 };
 
+function SettingsButton({ route }: { route: string }) {
+  const router = useRouter();
+  return (
+    <button className="mobile-settings-button" onClick={() => router.push(`/settings?from=${encodeURIComponent(route)}`)}>
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z" />
+        <path d="m9.5 3-.6 2.3-1.8 1-2.3-.6-2 3.5 1.7 1.7v2.2l-1.7 1.7 2 3.5 2.3-.6 1.8 1 .6 2.3h5l.6-2.3 1.8-1 2.3.6 2-3.5-1.7-1.7v-2.2l1.7-1.7-2-3.5-2.3.6-1.8-1-.6-2.3z" />
+      </svg>
+      Settings
+    </button>
+  );
+}
+
+function Settings({ back }: { back: string }) {
+  const router = useRouter();
+  return (
+    <>
+      <header className="mobile-bar mobile-app-header">
+        <button onClick={() => router.replace(back)} aria-label="Back">‹</button>
+        <strong>Settings</strong>
+      </header>
+      <main className="mobile-content">
+        <section className="mobile-settings" aria-label="Account settings">
+          <SignOutButton />
+        </section>
+      </main>
+    </>
+  );
+}
+
 function FieldApp() {
   const route = useRoute();
   const router = useRouter();
   const { loading, profile, flows = [], error, reloadProfile } = useSession();
   if (loading) return <div className="notice" role="status">Signing in…</div>;
-  if (error) return (
-    <div className="notice" role="alert">
-      <p>{error}</p>
-      <button onClick={() => void reloadProfile()}>Try again</button>
-      <SignOutButton />
-    </div>
+  const path = route.split("?")[0];
+  const home = flows[0]?.home;
+  // Account settings remain available even when no operational flows are enabled.
+  if (path === "/settings" && (profile || error)) {
+    const from = new URLSearchParams(route.split("?")[1]).get("from");
+    return <Settings back={from?.startsWith("/(") ? from : home ?? "/"} />;
+  }
+  if (error || (profile && !home)) return (
+    <>
+      <header className="mobile-bar mobile-app-header">
+        <strong>Tea Factory Field</strong>
+        <SettingsButton route={route} />
+      </header>
+      {error ? <div className="notice" role="alert">
+        <p>{error}</p>
+        <button onClick={() => void reloadProfile()}>Try again</button>
+      </div> : <div className="notice"><p>No mobile flows are enabled for this account.</p></div>}
+    </>
   );
   if (!profile) return route === "/login" ? <Login /> : <Redirect href="/login" />;
-  const home = flows[0]?.home;
-  if (!home) return <div className="notice"><p>No mobile flows are enabled for this account.</p><SignOutButton /></div>;
-  const path = route.split("?")[0];
+  if (!home) return null;
   const flowKey = path.startsWith("/(field)/") ? "registration"
     : path === "/(supplier)/messages" ? "messages"
     : path.startsWith("/(supplier)/") ? "requests"
@@ -65,11 +105,11 @@ function FieldApp() {
   const Screen = match.screen;
   return (
     <>
-      {path === "/(supplier)/messages" && path === home && <SignOutButton />}
-      {match.label && path !== home && <header className="mobile-bar">
-        <button onClick={() => router.replace(line ? "/(field)/lines" : home)} aria-label="Back">‹</button>
-        <strong>{match.label}</strong>
-      </header>}
+      <header className="mobile-bar mobile-app-header">
+        {match.label && path !== home && <button onClick={() => router.replace(line ? "/(field)/lines" : home)} aria-label="Back">‹</button>}
+        <strong>{match.label ?? "Tea Factory Field"}</strong>
+        <SettingsButton route={route} />
+      </header>
       {flows.length > 1 && <nav className="mobile-bar" aria-label="Mobile flows">
         <select aria-label="Switch flow" value={flowKey ?? ""} onChange={e => router.replace(flows.find(f => f.key === e.target.value)!.home)}>
           {flows.map(f => <option key={f.key} value={f.key}>{f.label}</option>)}

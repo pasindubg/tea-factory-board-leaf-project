@@ -3,7 +3,7 @@ import {
   buildCompositeInvoiceNo,
   invoiceSeqOf,
   parseCompositeInvoiceNo,
-} from "../../app/dashboard/auction/invoice-number";
+} from "@/lib/modules/auction/invoice-number";
 
 describe("invoiceSeqOf", () => {
   it("strips a prefix the edit form pre-filled", () => {

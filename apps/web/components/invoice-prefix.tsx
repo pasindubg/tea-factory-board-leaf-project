@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { invoiceSeqOf } from "@/app/dashboard/auction/invoice-number";
+import { invoiceSeqOf } from "@/lib/framework/invoice-number";
 
 /**
  * Whether composite invoice numbers show their prefix ("26I01-0958") or just

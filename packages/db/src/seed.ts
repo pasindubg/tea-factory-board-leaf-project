@@ -48,6 +48,19 @@ async function main() {
     { id: SEED_IDS.factoryB, name: "Kandy Hills Tea Factory", location: "Kandy", contactPhone: "0812234567" },
   ]);
 
+  await db.insert(schema.workspaceSettings).values([
+    { factoryId: SEED_IDS.factoryA, slug: "galle-valley" },
+    { factoryId: SEED_IDS.factoryB, slug: "kandy-hills" },
+  ]);
+  await db.insert(schema.workspaceModuleGrants).values(
+    [SEED_IDS.factoryA, SEED_IDS.factoryB].flatMap(factoryId =>
+      ["leaf-handling", "auction", "production", "accounts"].map(module => ({ factoryId, module }))),
+  );
+  await db.insert(schema.workspaceSecurityPolicies).values(
+    [SEED_IDS.factoryA, SEED_IDS.factoryB].map(factoryId =>
+      ({ factoryId, requireMfa: false, requireDeviceApproval: false })),
+  );
+
   // The truncate above cascades access_roles away, so every factory is re-given
   // the built-in role set. They carry no role_page_permissions rows on purpose:
   // a role with no grants means "not yet configured", and the owner ticks the

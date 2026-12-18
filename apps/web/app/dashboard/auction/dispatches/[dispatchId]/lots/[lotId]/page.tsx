@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { requirePageAccess } from "@/lib/profile";
 import { loadListResource } from "@/lib/list-resource-registry";
-import { LotBagDetail } from "../../../lot-bag-detail";
+import { LotBagDetail } from "@/lib/modules/auction/dispatches/lot-bag-detail";
 
 export default async function LotBagDetailPage({ params }: {
   params: Promise<{ dispatchId: string; lotId: string }>;

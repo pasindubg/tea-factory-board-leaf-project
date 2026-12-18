@@ -1,5 +1,5 @@
 import { requirePageAccess } from "@/lib/profile";
-import { saleNoKey } from "../sale-number";
+import { saleNoKey } from "@/lib/modules/auction/sale-number";
 import SaleDetailPage from "../sales/[saleNo]/page";
 
 /**

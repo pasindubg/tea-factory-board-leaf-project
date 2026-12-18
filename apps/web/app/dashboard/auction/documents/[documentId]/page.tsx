@@ -7,17 +7,17 @@ import {
 } from "@/components/detail-workspace";
 import { requirePageAccess } from "@/lib/profile";
 import { loadListResource } from "@/lib/list-resource-registry";
-import { applyServerListSearch } from "@/lib/list-search-state";
+import { applyServerListSearch } from "@/lib/framework/lists/list-search-state";
 import { formatDateTime } from "@/lib/dates";
-import { formatSaleNo, saleNoKey } from "../../sale-number";
-import { DOC_TYPE_LABELS, docStatus, type AuctionDocType, type DocumentStatus } from "../../doc-status";
-import { DocumentsSideList, type DocumentSideListRow } from "../documents-side-list";
-import { BankUploadAssistant } from "../bank-upload-assistant";
-import { AckContent } from "./ack-content";
-import { ValuationContent } from "./valuation-content";
-import { ContractContent } from "./contract-content";
-import { BankContent } from "./bank-content";
-import { GrnContent } from "./grn-content";
+import { formatSaleNo, saleNoKey } from "@/lib/modules/auction/sale-number";
+import { DOC_TYPE_LABELS, docStatus, type AuctionDocType, type DocumentStatus } from "@/lib/modules/auction/doc-status";
+import { DocumentsSideList, type DocumentSideListRow } from "@/lib/modules/auction/documents/documents-side-list";
+import { BankUploadAssistant } from "@/lib/modules/auction/documents/bank-upload-assistant";
+import { AckContent } from "@/lib/modules/auction/documents/[documentId]/ack-content";
+import { ValuationContent } from "@/lib/modules/auction/documents/[documentId]/valuation-content";
+import { ContractContent } from "@/lib/modules/auction/documents/[documentId]/contract-content";
+import { BankContent } from "@/lib/modules/auction/documents/[documentId]/bank-content";
+import { GrnContent } from "@/lib/modules/auction/documents/[documentId]/grn-content";
 
 const SEARCH_PANEL_ID = "auction-document-detail-search";
 

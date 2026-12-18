@@ -2,7 +2,7 @@ import { friendlyError } from "@/lib/errors";
 import { loadListResource } from "@/lib/list-resource-registry";
 import { requirePageAccess } from "@/lib/profile";
 import { MANAGEMENT_ROLES } from "@/lib/roles";
-import { PaymentSettingsLists, type PaymentSettingsValues } from "./payment-settings-lists";
+import { PaymentSettingsLists, type PaymentSettingsValues } from "@/lib/modules/leaf-handling/payments/settings/payment-settings-lists";
 
 export default async function PaymentSettingsPage() {
   const { supabase, profile } = await requirePageAccess("payment-settings");

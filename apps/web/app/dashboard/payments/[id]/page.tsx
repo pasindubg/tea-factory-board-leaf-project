@@ -1,16 +1,16 @@
 import { notFound } from "next/navigation";
 import { requirePageAccess } from "@/lib/profile";
-import { applyServerListSearch } from "@/lib/list-search-state";
+import { applyServerListSearch } from "@/lib/framework/lists/list-search-state";
 import { MANAGEMENT_ROLES } from "@/lib/roles";
 import { lkr, MONTHS } from "@/lib/money";
-import { PrintButton } from "./print-button";
-import { StatementLinesList, type StatementLineRow } from "./statement-lines-list";
+import { PrintButton } from "@/lib/modules/leaf-handling/payments/[id]/print-button";
+import { StatementLinesList, type StatementLineRow } from "@/lib/modules/leaf-handling/payments/[id]/statement-lines-list";
 import {
   StatementGeneratedMeta,
   StatementStatusBadge,
   StatementStatusButton,
   StatementStatusProvider,
-} from "./statement-status-button";
+} from "@/lib/modules/leaf-handling/payments/[id]/statement-status-button";
 
 type Payment = {
   id: string;

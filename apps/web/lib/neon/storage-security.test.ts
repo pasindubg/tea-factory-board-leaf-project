@@ -23,6 +23,7 @@ describe("tenant storage boundaries", () => {
     expect((await bucket.upload("factory-b/file", Buffer.from("test"))).error).not.toBeNull();
     expect((await bucket.createSignedUrl("factory-b/file", 60)).error).not.toBeNull();
     expect((await bucket.remove(["factory-a/file", "factory-b/file"])).error).not.toBeNull();
+    expect((await bucket.createSignedUrl("factory-a/../factory-b/file", 60)).error).not.toBeNull();
     expect(send).not.toHaveBeenCalled();
     expect(sign).not.toHaveBeenCalled();
   });

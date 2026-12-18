@@ -1,4 +1,5 @@
 import "server-only";
+import { assertStorageAccess } from "../tenant-data";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { neonBucket } from "@/lib/neon/storage";
 
@@ -19,5 +20,8 @@ export type BucketApi = {
 };
 
 export function storageFor(_client: SupabaseClient, factoryId: string) {
-  return { from: (bucket: string): BucketApi => neonBucket(bucket, factoryId) };
+  return { from: (bucket: string): BucketApi => {
+    assertStorageAccess(_client, factoryId, bucket);
+    return neonBucket(bucket, factoryId);
+  } };
 }

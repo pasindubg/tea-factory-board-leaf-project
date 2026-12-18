@@ -18,6 +18,7 @@ const unassignedLine = "55555555-5555-4555-8555-555555555555";
 const driverId = "66666666-6666-4666-8666-666666666666";
 const otherLine = "33333333-3333-4333-8333-333333333333";
 const supplier = "44444444-4444-4444-8444-444444444444";
+let workspace: { factory_id: string; slug: string; modules: string[] };
 let assignedFlows: string[] | null;
 let role: string, bound: boolean, active: boolean;
 let inserted: Record<string, unknown>[], insertError: unknown;
@@ -31,7 +32,7 @@ function request(body: unknown, signedIn = true) {
 }
 function client() {
   return {
-    rpc: async (name: string) => ({ data: name === "request_uid" ? actor : name === "current_factory_id" ? factory : bound, error: null }),
+    rpc: async (name: string) => ({ data: name === "request_uid" ? actor : name === "current_factory_id" ? factory : name === "current_workspace_policy" ? workspace : bound, error: null }),
     from(table: string) {
       const filters: [string, unknown][] = [];
       const matches = () => (table === "users" ? [{ id: actor, name: "Field user", role, active, mobile_flows: assignedFlows, factory_id: factory }] : rows[table] ?? [])
@@ -54,6 +55,7 @@ function client() {
 const input = () => ({ id: supplier, line_id: line, name: "New supplier", phone: "0771234567", latitude: 6.9271, longitude: 79.8612 });
 
 beforeEach(() => {
+  workspace = { factory_id: factory, slug: "estate", modules: ["leaf-handling", "production"] };
   vi.clearAllMocks(); assignedFlows = null; role = "driver"; bound = true; active = true; inserted = []; insertError = null;
   rows = {
     lines: [{ id: line, factory_id: factory, active: true }, { id: otherLine, factory_id: foreign, active: true }, { id: unassignedLine, factory_id: factory, active: true }],
@@ -66,6 +68,21 @@ beforeEach(() => {
 });
 
 describe("mobile registration permissions and identity", () => {
+  it("blocks the registration command when the workspace lacks leaf handling", async () => {
+    workspace.modules = ["production"];
+    vi.stubEnv("BLM_WORKSPACE_SLUG", "estate");
+    try {
+      assignedFlows = ["registration"];
+      expect((await register(request({ ...input(), factory_id: foreign }))).status).toBe(403);
+      expect(inserted).toHaveLength(0);
+      vi.stubEnv("BLM_WORKSPACE_SLUG", "other");
+      expect((await register(request(input()))).status).toBe(401);
+      expect(inserted).toHaveLength(0);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it.each(["driver", "field_officer"])("allows %s registration and derives tenant and actor server-side", async (allowed) => {
     role = allowed;
     const response = await register(request({ ...input(), factory_id: foreign, registered_by_user_id: "forged", client_uuid: "forged" }));
@@ -197,6 +214,15 @@ describe("individual mobile assignments", () => {
     expect((await register(request(input()))).status).toBe(403);
     expect((await loadMobileRegistrationResource(request({}), { key: "field.lines" })).status).toBe(403);
     expect(inserted).toHaveLength(0);
+  });
+
+  it.each(["owner", "manager", "stock_taker"])("denies stock to %s even with a stale explicit assignment", async userRole => {
+    role = userRole;
+    assignedFlows = ["stock"];
+    workspace.modules = ["leaf-handling"];
+    const body = { action: "stock.report.create", id: supplier, grade: "BOP", quantityKg: "24.50" };
+    expect((await stockCommand(request(body))).status).toBe(403);
+    expect(inserted).toEqual([]);
   });
 
   it("grants a manager stock entry only when explicitly configured", async () => {

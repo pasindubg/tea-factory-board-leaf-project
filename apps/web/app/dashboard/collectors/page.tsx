@@ -1,5 +1,5 @@
 import { loadListResource } from "@/lib/list-resource-registry";
-import { CollectorsTable } from "./collectors-table";
+import { CollectorsTable } from "@/lib/modules/leaf-handling/collectors/collectors-table";
 
 export default async function CollectorsPage() {
   const collectorResource = await loadListResource({ key: "leaf.collectors" });

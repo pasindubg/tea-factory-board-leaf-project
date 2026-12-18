@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 import { requirePageAccess } from "@/lib/profile";
 import { loadListResource } from "@/lib/list-resource-registry";
-import { colomboToday } from "../../_actions/_shared";
-import { NewBundledDispatchBootstrap } from "./new-bundled-dispatch-bootstrap";
+import { colomboToday } from "@/lib/modules/auction/_actions/_shared";
+import { NewBundledDispatchBootstrap } from "@/lib/modules/auction/dispatches/details/new-bundled-dispatch-bootstrap";
 
 /**
  * Fallback landing spot for the "Dispatch Details" nav entry: redirects to

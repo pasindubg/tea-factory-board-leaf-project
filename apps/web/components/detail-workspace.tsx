@@ -21,13 +21,13 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { LovCombobox } from "@/components/lov-combobox";
-import type { LovOption, LovSourceKey } from "@/lib/list-lov";
+import type { LovOption, LovSourceKey } from "@/lib/framework/lists/list-lov";
 import { showAppToast } from "@/components/action-feedback";
 import { ConfirmationDialog } from "@/components/confirmation-dialog";
 import { refreshMountedListInstances } from "@/components/list-controls";
 import { StateMenu, type StateMenuCommand } from "@/components/state-menu";
 import { AppButton } from "@/components/ui/button";
-import type { ListMutationResult } from "@/lib/list-mutations";
+import type { ListMutationResult } from "@/lib/framework/lists/list-mutations";
 import {
   getDetailStateModel,
   type DetailStateStep,

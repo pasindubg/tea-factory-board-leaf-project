@@ -8,8 +8,8 @@ import { getUserAccessOptions } from "@/app/dashboard/users/feature-access-actio
 
 const from = vi.fn();
 function account(role: string, web_pages: string[] | null) {
-  mocks.actor.mockReturnValue({ profile: { id: "actor", factory_id: "factory", role, access_role_id: null, web_pages },
-    supabase: { from } });
+  mocks.actor.mockReturnValue({ profile: { id: "actor", factory_id: "factory", role, active: true, access_role_id: null, web_pages },
+    supabase: { from, rpc: async () => ({ data: { factory_id: "factory", slug: "factory", modules: ["production", "leaf-handling"] } }) } });
 }
 beforeEach(() => {
   from.mockReset().mockImplementation(() => ({ select: () => Promise.resolve({ data: [], error: null }) }));

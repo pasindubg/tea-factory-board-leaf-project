@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { listViewStorageKey, parseListViewPreferences, resolveListFields } from "../list-view-preferences";
+import { listViewStorageKey, parseListViewPreferences, resolveListFields } from "@/lib/framework/lists/list-view-preferences";
 
 const columns = [{ key: "name" }, { key: "weight" }, { key: "amount" }];
 

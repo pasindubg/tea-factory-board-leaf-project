@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { filterRowsByAdvancedQuery } from "../list-search-query";
+import { filterRowsByAdvancedQuery } from "@/lib/framework/lists/list-search-query";
 
 const query = "lot_source!=acknowledgement";
 const rows = [
@@ -21,7 +21,7 @@ describe("dispatch lot origin search", () => {
     expect(filterRowsByAdvancedQuery(rows, "")).toEqual(rows);
   });
   it("declares the toggle and search-only field on the shared list", () => {
-    const source = readFileSync(new URL("../../app/dashboard/auction/[saleId]/dispatched-lots-table.tsx", import.meta.url), "utf8");
+    const source = readFileSync(new URL("../modules/auction/[saleId]/dispatched-lots-table.tsx", import.meta.url), "utf8");
     expect(source).toContain(`query: "${query}"`);
     expect(source).toMatch(/key: "lot_source",[\s\S]*?searchOnly: true/);
   });

@@ -4,7 +4,7 @@ const mocks = vi.hoisted(() => ({
   gate: vi.fn(), driverSuppliers: vi.fn(), upload: vi.fn(),
 }));
 vi.mock("@/lib/neon/mobile-session", () => ({ requireMobileProfile: mocks.gate }));
-vi.mock("@/lib/mobile-driver-lines", () => ({ mobileRegistrationLineIds: vi.fn() }));
+vi.mock("@/lib/modules/leaf-handling/mobile-driver-lines", () => ({ mobileRegistrationLineIds: vi.fn() }));
 vi.mock("@/lib/mobile-resource-registry", async (real) => ({
   ...await real<object>(), mobileDriverSupplierIds: mocks.driverSuppliers,
 }));
@@ -35,7 +35,7 @@ beforeEach(() => {
   mocks.driverSuppliers.mockResolvedValue([supplier]);
   mocks.gate.mockResolvedValue({
     deviceBound: true,
-    profile: { id: actor, factory_id: factory, role: "driver" },
+    profile: { id: actor, factory_id: factory, role: "driver", workspace: { factoryId: factory, slug: "factory", modules: ["leaf-handling"] } },
     supabase: { from: vi.fn(() => query) },
   });
   mocks.upload.mockResolvedValue(true);

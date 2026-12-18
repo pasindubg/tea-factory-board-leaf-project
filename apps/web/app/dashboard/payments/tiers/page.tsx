@@ -6,7 +6,7 @@ import {
   TierAssignmentsTable,
   type TierOption,
   type TierSupplierOption,
-} from "./tier-assignments-table";
+} from "@/lib/modules/leaf-handling/payments/tiers/tier-assignments-table";
 
 export default async function TiersPage() {
   const { supabase, profile } = await requirePageAccess("payment-tiers");

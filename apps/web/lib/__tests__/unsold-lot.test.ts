@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { brokerSaleKey, isUnsoldLot, soldBrokerSaleKeys } from "../../app/dashboard/auction/state-buckets";
+import { brokerSaleKey, isUnsoldLot, soldBrokerSaleKeys } from "@/lib/modules/auction/state-buckets";
 
 // A lot is un-sold when it is still `valued` while the SAME broker has sold
 // something in the SAME sale. The broker's contract settles that sale for it,

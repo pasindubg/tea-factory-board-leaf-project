@@ -1,3 +1,4 @@
+import { mobileHost } from "@/lib/workspace-host";
 import { NextResponse } from "next/server";
 import { getAccessToken, signInWithPassword, signOut } from "@/lib/neon/auth";
 import { resolveLoginEmail } from "@/lib/neon/owner-db";
@@ -18,16 +19,18 @@ async function signIn(request: Request) {
   const password = typeof body?.password === "string" ? body.password : "";
   if (!username || !password) return NextResponse.json({ error: GENERIC_FAILURE }, { status: 401 });
 
-  let email: string | null;
+  const host = mobileHost(request);
+  if (!host) return mobileError(GENERIC_FAILURE, 401);
+  let account;
   try {
-    email = await resolveLoginEmail(username);
+    account = await resolveLoginEmail(username, host.slug);
   } catch (err) {
     console.error("[mobile sign-in] username lookup failed:", err);
     return NextResponse.json({ error: "Could not reach the sign-in service. Please retry." }, { status: 503 });
   }
-  if (!email) return NextResponse.json({ error: GENERIC_FAILURE }, { status: 401 });
+  if (!account) return NextResponse.json({ error: GENERIC_FAILURE }, { status: 401 });
 
-  const { user, error, setCookie } = await signInWithPassword(email, password);
+  const { user, error, setCookie } = await signInWithPassword(account.email, password);
   const session = sessionFromSetCookie(setCookie);
   if (error || !user || !session) return NextResponse.json({ error: GENERIC_FAILURE }, { status: 401 });
 
@@ -41,7 +44,7 @@ async function signIn(request: Request) {
     const proof = mobileSessionProof(session);
     const caller = await mobileProfileForToken(token, MOBILE_APP_ROLES, deviceId, proof);
     if (caller instanceof Response) return caller;
-    if (caller.profile.id !== user.id) return mobileError("Could not verify your login.", 401);
+    if (caller.profile.id !== user.id || account.id !== user.id || caller.profile.workspace.slug !== account.slug || !caller.profile.mobile_flows.length) return mobileError("Could not verify your login.", 401);
     if (roleMayRegisterSuppliers(caller.profile.role)) {
       const device = body?.device;
       if (!deviceId || !/^[a-zA-Z0-9._:-]{8,200}$/.test(deviceId) || !mobileObject(device)

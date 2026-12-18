@@ -1,5 +1,5 @@
 import "server-only";
-import { COMMAND_FLOW } from "./user-feature-access";
+import { COMMAND_FLOW } from "./platform/user-feature-access";
 import { requireMobileProfile } from "@/lib/neon/mobile-session";
 import { MOBILE_COMMAND_ROLES } from "@/lib/roles";
 import { friendlyError } from "@/lib/errors";

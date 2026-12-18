@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 import { DetailWorkspace } from "@/components/detail-workspace";
 import { requirePageAccess } from "@/lib/profile";
-import { BankUploadAssistant } from "./bank-upload-assistant";
-import { DocumentsSideList } from "./documents-side-list";
+import { BankUploadAssistant } from "@/lib/modules/auction/documents/bank-upload-assistant";
+import { DocumentsSideList } from "@/lib/modules/auction/documents/documents-side-list";
 
 /**
  * Fallback landing spot for the "Document Details" nav entry: redirects to

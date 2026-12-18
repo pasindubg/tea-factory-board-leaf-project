@@ -46,6 +46,60 @@ async function main() {
   }
   const ownerA: string = ownerARow.id;
   const ownerB: string = ownerBRow.id;
+  // Check the actual policy RPC and table privileges under the tenant role.
+  const workspaceRollback = new Error("rollback workspace fixtures");
+  await sql.begin(async tx => {
+    const factories = [SEED_IDS.factoryA, SEED_IDS.factoryB];
+    for (const [i, userId] of [ownerA, ownerB].entries()) {
+      await tx`select set_config('request.jwt.claims', ${JSON.stringify({ sub: userId, role: "authenticated" })}, true)`;
+      await tx.unsafe("set local role authenticated");
+      const [row] = await tx`select public.current_workspace_policy() as policy`;
+      const grants = await tx`select distinct factory_id from public.workspace_module_grants`;
+      check("workspace sees its own grants", row?.policy?.factory_id === factories[i] &&
+        grants.length === 1 && grants[0].factory_id === factories[i], "tenant " + i);
+      let blocked = false;
+      try {
+        await tx.savepoint(sp => sp`insert into public.workspace_module_grants(factory_id, module)
+          values (${factories[1 - i]}, 'auction') on conflict do nothing`);
+      } catch (error) { blocked = (error as { code: string }).code === "42501"; }
+      check("tenant owner cannot write grants", blocked, "tenant " + i);
+      await tx.unsafe("reset role");
+    }
+
+    const operator = randomUUID();
+    await tx.unsafe("set local role blm_module_operator");
+    const [priv] = await tx`select has_table_privilege('public.suppliers','SELECT') as business,
+      has_table_privilege('public.workspace_policy_audit','DELETE') as tamper,
+      pg_has_role('authenticated','blm_module_operator','MEMBER') as tenant_operator`;
+    check("operator is isolated", !priv.business && !priv.tamper && !priv.tenant_operator, "separate role");
+    await tx`select set_config('blm.operator_id', ${operator}, true)`;
+    await tx`delete from public.workspace_module_grants where factory_id = ${factories[1]} and module = 'leaf-handling'`;
+    await tx.unsafe("reset role");
+    const [event] = await tx`select id from public.workspace_policy_audit where factory_id = ${factories[1]}
+      and database_role = ${"blm_module_operator/" + operator} and operation = 'DELETE' and before->>'module' = 'leaf-handling'`;
+    check("grant revocation records operator", !!event, "attributed audit");
+    await tx.unsafe("set local role authenticated");
+    const hidden = await tx`select id from public.suppliers`;
+    const unchanged = await tx`update public.suppliers set name = name returning id`;
+    check("owner loses direct leaf reads and writes", !hidden.length && !unchanged.length, "revoked grant");
+    await tx.unsafe("reset role");
+    await tx`insert into public.workspace_module_grants values (${factories[1]}, 'leaf-handling')`;
+    await tx`update public.workspace_settings set active = false where factory_id = ${factories[1]}`;
+    const [audited] = await tx`select exists(select 1 from public.workspace_policy_audit where factory_id = ${factories[1]}
+      and relation = 'workspace_settings' and after->>'active' = 'false') as recorded`;
+    check("policy changes are audited", audited?.recorded === true, "workspace suspended");
+    await tx.unsafe("set local role authenticated");
+    const [suspended] = await tx`select public.current_workspace_policy() as policy`;
+    check("suspended workspace denied", suspended?.policy === null, "no usable policy");
+    await tx.unsafe("reset role");
+
+    await tx`update public.workspace_settings set active = true where factory_id = ${factories[1]}`;
+    await tx`update public.users set active = false where id = ${ownerB}`;
+    await tx.unsafe("set local role authenticated");
+    const [inactive] = await tx`select public.current_workspace_policy() as policy`;
+    check("inactive membership denied", inactive?.policy === null, "no usable policy");
+    throw workspaceRollback;
+  }).catch(error => { if (error !== workspaceRollback) throw error; });
   const [collectorAUser] = await sql`select id from users where email = 'collector-a@example.com'`;
   const [collectorA] = collectorAUser
     ? await sql`select id from collectors where user_id = ${collectorAUser.id} and factory_id = ${SEED_IDS.factoryA}`
@@ -351,7 +405,8 @@ async function main() {
   // 6. Anonymous sees nothing
   const anonRows = await sql.begin(async (tx) => {
     await tx.unsafe(`set local role anon`);
-    return tx`select * from weighings`;
+    const [privilege] = await tx`select has_table_privilege('public.weighings','select') as allowed`;
+    return privilege.allowed ? tx`select * from weighings` : [];
   });
   check("anonymous sees zero weighings", anonRows.length === 0, `rows: ${anonRows.length}`);
 

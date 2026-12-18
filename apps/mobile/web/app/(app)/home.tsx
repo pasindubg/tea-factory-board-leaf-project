@@ -7,7 +7,7 @@ import { useSession } from "@/lib/session";
 import { colors, s } from "@/lib/theme";
 
 export default function Home() {
-  const { profile, collector, signOut } = useSession();
+  const { profile, collector } = useSession();
   const router = useRouter();
   const [totalKg, setTotalKg] = useState(0);
   const [count, setCount] = useState(0);
@@ -52,9 +52,6 @@ export default function Home() {
               {new Date().toLocaleDateString([], { dateStyle: "full" })}
             </Text>
           </View>
-          <Pressable onPress={signOut} hitSlop={8}>
-            <Text style={{ color: colors.green, fontSize: 14, fontWeight: "500" }}>Sign out</Text>
-          </Pressable>
         </View>
 
         {error && (

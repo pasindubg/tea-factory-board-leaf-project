@@ -1,7 +1,10 @@
 "use server";
 
-import { cookies } from "next/headers";
-import { signInWithPassword } from "@/lib/neon/auth";
+import { workspaceHost } from "@/lib/workspace-host";
+import { createNeonClient } from "@/lib/neon/data-client";
+import { readWorkspace } from "@/lib/workspace-policy";
+import { cookies, headers } from "next/headers";
+import { signInWithPassword, signOut, getAccessToken } from "@/lib/neon/auth";
 import { resolveLoginEmail } from "@/lib/neon/owner-db";
 import { dataBackend } from "@/lib/db/session";
 
@@ -17,18 +20,35 @@ export async function signInWithUsername(username: string, password: string): Pr
   const clean = username.trim().toLowerCase();
   if (!clean || !password) return { ok: false, error: GENERIC_FAILURE };
 
-  let email: string | null = null;
+  const host = workspaceHost(await headers());
+  if (!host) return { ok: false, error: GENERIC_FAILURE };
+  let account;
   try {
-    email = await resolveLoginEmail(clean);
+    account = await resolveLoginEmail(clean, host.slug);
   } catch (err) {
     console.error("[login] username lookup failed:", err);
     return { ok: false, error: "Could not reach the sign-in service. Please retry." };
   }
-  if (!email) return { ok: false, error: GENERIC_FAILURE };
+  if (!account) return { ok: false, error: GENERIC_FAILURE };
 
-  const { user, error, setCookie } = await signInWithPassword(email, password);
+  const { user, error, setCookie } = await signInWithPassword(account.email, password);
   if (error || !user) return { ok: false, error: GENERIC_FAILURE };
 
+  const cookie = setCookie.map(raw => raw.split(";")[0]).join("; ");
+  let verified = false;
+  try {
+    const { token } = await getAccessToken(cookie);
+    if (!token || user.id !== account.id) return { ok: false, error: GENERIC_FAILURE };
+    const db = createNeonClient({ accessToken: token });
+    const identity = await db.rpc("request_uid");
+    const factory = await db.rpc("current_factory_id");
+    if (identity.error || identity.data !== user.id || factory.error || !factory.data) return { ok: false, error: GENERIC_FAILURE };
+    const workspace = await readWorkspace(db, { id: user.id, factory_id: factory.data, active: true });
+    if (!workspace || workspace.slug !== account.slug) return { ok: false, error: GENERIC_FAILURE };
+    verified = true;
+  } finally {
+    if (!verified) await signOut(cookie).catch(() => {});
+  }
   const store = await cookies();
   for (const raw of setCookie) {
     const [pair, ...attrs] = raw.split(";");

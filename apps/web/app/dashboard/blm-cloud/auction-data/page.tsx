@@ -1,8 +1,8 @@
 import { requirePageAccess } from "@/lib/profile";
-import { previewAuctionReset } from "./_actions/reset";
+import { previewAuctionReset } from "@/lib/modules/auction/imports/_actions/reset";
 import { latestJobRun } from "@/lib/background-jobs-server";
-import { requireProfile } from "@/lib/profile";
-import { AuctionDataWorkbench } from "./auction-data-workbench";
+import { requireModuleRole } from "@/lib/profile";
+import { AuctionDataWorkbench } from "@/lib/modules/auction/imports/auction-data-workbench";
 
 /**
  * Owner-only go-live tooling: clear the factory's auction transaction data,
@@ -14,7 +14,7 @@ import { AuctionDataWorkbench } from "./auction-data-workbench";
  */
 export default async function AuctionDataPage() {
   await requirePageAccess("auction-data");
-  const { supabase, profile } = await requireProfile(["owner"]);
+  const { supabase, profile } = await requireModuleRole("auction", ["owner"]);
   const [preview, run] = await Promise.all([
     previewAuctionReset(),
     latestJobRun(supabase, profile.factory_id, "auction.dispatch-import"),

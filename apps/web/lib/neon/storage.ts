@@ -23,7 +23,9 @@ function s3() {
 }
 
 function outsideFactory(path: string, factoryId: string) {
-  return path.split("/")[0] !== factoryId;
+  const parts = path.split("/");
+  return !factoryId || parts[0] !== factoryId || parts.length < 2 ||
+    parts.some(part => !part || part === "." || part === ".." || /[\\]|%2e|%2f|%5c/i.test(part));
 }
 
 const denied = (path: string) => ({ message: `Storage path is outside this factory: ${path}` });

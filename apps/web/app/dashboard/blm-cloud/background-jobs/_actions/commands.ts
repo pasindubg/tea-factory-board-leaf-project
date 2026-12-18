@@ -6,7 +6,7 @@ import { requirePagePermission } from "@/lib/profile";
 import { baseUrlFromHeaders } from "@/lib/jobs/trigger";
 import { claimAndRunChunk } from "@/lib/jobs/worker";
 import { friendlyError } from "@/lib/errors";
-import type { ListMutationResult } from "@/lib/list-mutations";
+import type { ListMutationResult } from "@/lib/framework/lists/list-mutations";
 
 /**
  * The three commands the overview offers over a run.

@@ -1,8 +1,8 @@
 import { requirePageAccess } from "@/lib/profile";
 import { loadListResource } from "@/lib/list-resource-registry";
-import { colomboToday } from "../_actions/_shared";
-import { formatFourDigitNo, formatSaleNo } from "../sale-number";
-import { ReprintOverviewTable, type HistoricReprintCandidate } from "./reprint-overview-table";
+import { colomboToday } from "@/lib/modules/auction/_actions/_shared";
+import { formatFourDigitNo, formatSaleNo } from "@/lib/modules/auction/sale-number";
+import { ReprintOverviewTable, type HistoricReprintCandidate } from "@/lib/modules/auction/reprints/reprint-overview-table";
 
 export default async function ReprintOverviewPage() {
   const { supabase, profile } = await requirePageAccess("auction-reprints");

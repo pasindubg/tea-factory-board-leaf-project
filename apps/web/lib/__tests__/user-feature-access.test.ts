@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { availableWebFlows, mobileFlowsFor, webFlowForPage } from "../user-feature-access";
+import { availableWebFlows, mobileFlowsFor, webFlowForPage } from "@/lib/platform/user-feature-access";
 import { MODULES, PAGE_DEFINITIONS } from "../roles";
 
 describe("account destinations", () => {

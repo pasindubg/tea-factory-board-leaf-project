@@ -1,4 +1,5 @@
-import { mobileFlowsFor } from "@/lib/user-feature-access";
+import { workspaceAllows } from "@/lib/workspace-policy";
+import { mobileFlowsFor } from "@/lib/platform/user-feature-access";
 import { NextResponse } from "next/server";
 import { requireMobileProfile } from "@/lib/neon/mobile-session";
 import { createSupplierPhoto, neonBucket, objectExists, presignUpload } from "@/lib/neon/storage";
@@ -17,6 +18,7 @@ const forbidden = (error: string) => NextResponse.json({ error }, { status: 403 
 export async function PUT(request: Request) {
   const caller = await requireMobileProfile(request, MOBILE_SUPPLIER_REGISTRATION_ROLES, "registration");
   if (caller instanceof Response) return caller;
+  if (!workspaceAllows(caller.profile.workspace, "suppliers")) return forbidden("Customer access unavailable.");
   if (!caller.deviceBound) return forbidden("Sign in on your registered phone to upload supplier documents.");
 
   const path = new URL(request.url).searchParams.get("path") ?? "";
@@ -55,6 +57,7 @@ export async function PUT(request: Request) {
 export async function POST(request: Request) {
   const caller = await requireMobileProfile(request, [...OFFICE_ROLES, ...MOBILE_SUPPLIER_REGISTRATION_ROLES]);
   if (caller instanceof Response) return caller;
+  if (!workspaceAllows(caller.profile.workspace, "suppliers")) return forbidden("Customer access unavailable.");
 
   const body = (await request.json().catch(() => null)) as { path?: unknown; contentType?: unknown; size?: unknown } | null;
   const path = typeof body?.path === "string" ? body.path : "";
@@ -84,6 +87,7 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   const caller = await requireMobileProfile(request, ["owner", "manager"]);
   if (caller instanceof Response) return caller;
+  if (!workspaceAllows(caller.profile.workspace, "suppliers")) return forbidden("Customer access unavailable.");
   if (caller.profile.role !== "owner" && caller.profile.web_pages != null && !caller.profile.web_pages.includes("suppliers")) {
     return forbidden("Your account does not have customer access.");
   }

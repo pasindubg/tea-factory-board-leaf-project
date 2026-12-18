@@ -5,6 +5,22 @@ if (!url) throw new Error("DATABASE_URL is not set");
 const sql = postgres(url, { max: 1, prepare: false });
 
 const INTENTIONAL_OMISSIONS: Record<string, { cmds: string[]; why: string }> = {
+  workspace_settings: {
+    cmds: ["INSERT", "UPDATE", "DELETE"],
+    why: "Provisioning and suspension are platform operations.",
+  },
+  workspace_module_grants: {
+    cmds: ["INSERT", "UPDATE", "DELETE"],
+    why: "Purchased product grants are managed by platform operators.",
+  },
+  workspace_security_policies: {
+    cmds: ["INSERT", "UPDATE", "DELETE"],
+    why: "The security policy currently changes through platform provisioning.",
+  },
+  workspace_policy_audit: {
+    cmds: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    why: "Platform-only audit history is written by policy change triggers.",
+  },
   supplier_registration_counters: {
     cmds: ["DELETE"],
     why: "Internal numbering state is retained so registration numbers are never reused.",
@@ -85,6 +101,7 @@ async function main() {
     FROM factory_scoped f
     LEFT JOIN pg_policies p
       ON p.schemaname = 'public' AND p.tablename = f.relname
+        AND (p.roles && ARRAY['public', 'authenticated']::name[])
     GROUP BY f.relname, f.rls_enabled
     ORDER BY f.relname
   `) as unknown as Row[];
@@ -122,6 +139,21 @@ async function main() {
       }
     }
   }
+
+  // A new domain table must carry a restrictive product rule in addition
+  // to its tenant policy. Keep this core exception list deliberately small.
+  const unguarded = await sql`
+    select c.relname from pg_class c
+    where c.relnamespace = 'public'::regnamespace and c.relkind in ('r','p')
+      and c.relname not in ('factories','users','user_profiles','access_roles','module_permissions',
+        'role_page_permissions','user_devices','workspace_settings','workspace_module_grants',
+        'workspace_policy_audit','workspace_security_policies')
+      and not exists (select from pg_policies p where p.schemaname = 'public'
+        and p.tablename = c.relname and p.permissive = 'RESTRICTIVE'
+        and 'authenticated' = any(p.roles)
+        and (p.cmd = 'ALL' or c.relname = 'auction_grades' and p.cmd = 'SELECT')
+        and p.qual like '%current_workspace_policy%')`;
+  for (const { relname } of unguarded) fail(relname, "missing restrictive workspace product policy");
 
   const [{ neon }] = await sql`SELECT to_regprocedure('public.request_uid()') IS NOT NULL AS neon`;
   if (neon) {

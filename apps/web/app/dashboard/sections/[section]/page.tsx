@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireProfile } from "@/lib/profile";
 import { ALL_WEB_ROLES } from "@/lib/roles";
-import { visibleModules } from "@/lib/visible-modules";
+import { visibleModules } from "@/lib/platform/visible-modules";
 import { groupForSectionSlug } from "../../section-routes";
 
 export default async function HandlingSectionPage({ params }: { params: Promise<{ section: string }> }) {

@@ -1,10 +1,10 @@
 import "server-only";
-import { DATA_FLOW, mobileFlowsFor } from "./user-feature-access";
+import { DATA_FLOW, mobileFlowsFor } from "./platform/user-feature-access";
 import { requireMobileProfile } from "@/lib/neon/mobile-session";
 import { MOBILE_DATA_RESOURCE_ROLES } from "@/lib/roles";
 import { dayRange, localDateString } from "@/lib/dates";
 import { friendlyError } from "@/lib/errors";
-import { mobileRegistrationLineIds } from "@/lib/mobile-driver-lines";
+import { mobileRegistrationLineIds } from "@/lib/modules/leaf-handling/mobile-driver-lines";
 import { linkedMobileCollector, linkedMobileSupplier, mobileError, mobileJson, mobileObject, onlyMobileKeys, type MobileContext } from "@/lib/mobile-app";
 
 export type MobileDataResource = keyof typeof MOBILE_DATA_RESOURCE_ROLES;

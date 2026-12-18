@@ -1,5 +1,5 @@
 import { loadListResource } from "@/lib/list-resource-registry";
-import { LinesTable } from "./lines-table";
+import { LinesTable } from "@/lib/modules/leaf-handling/lines/lines-table";
 
 export default async function LinesPage() {
   const lineResource = await loadListResource({ key: "leaf.lines" });

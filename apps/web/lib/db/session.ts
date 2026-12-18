@@ -24,7 +24,7 @@ export async function getAuthUser(): Promise<AuthUser | null> {
 
 export async function signOut() {
   const store = await cookies();
-  const all = store.getAll();
+  const all = store.getAll().filter(c => c.name.includes("neon-auth."));
   const header = all.map((c) => `${c.name}=${c.value}`).join("; ");
   forgetAuthCache(header);
   const { error } = await neonSignOut(header);

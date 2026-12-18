@@ -1,8 +1,8 @@
 import { requirePageAccess } from "@/lib/profile";
-import { applyServerListSearch } from "@/lib/list-search-state";
+import { applyServerListSearch } from "@/lib/framework/lists/list-search-state";
 import { dayRange, formatFullDate, formatWeekday, lastNDates, localDateString } from "@/lib/dates";
-import { IntakeChart } from "@/components/intake-chart";
-import { CollectorIntakeList, RecentWeighingsList } from "./dashboard-lists";
+import { IntakeChart } from "@/lib/modules/leaf-handling/intake-chart";
+import { CollectorIntakeList, RecentWeighingsList } from "@/lib/modules/leaf-handling/dashboard-lists";
 
 export default async function DashboardPage() {
   const { supabase, profile } = await requirePageAccess("overview");

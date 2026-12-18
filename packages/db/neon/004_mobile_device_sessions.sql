@@ -46,7 +46,16 @@ BEGIN
 
   -- Serialize concurrent sign-ins, even when the user has never signed in before.
   SELECT factory_id INTO v_factory FROM public.users
-    WHERE id = v_user AND active IS DISTINCT FROM false AND role IN ('driver', 'field_officer')
+    WHERE id = v_user AND active IS TRUE AND role IN ('driver', 'field_officer')
+      AND factory_id = public.current_factory_id()
+      AND EXISTS (
+        SELECT FROM public.workspace_module_grants g
+        WHERE g.factory_id = public.users.factory_id AND (
+          (g.module = 'leaf-handling' AND (mobile_flows IS NULL OR
+            'registration' = ANY(mobile_flows) OR (role = 'driver' AND 'handovers' = ANY(mobile_flows))))
+          OR (g.module = 'production' AND 'stock' = ANY(mobile_flows))
+        )
+      )
     FOR UPDATE;
   IF NOT FOUND THEN RETURN 'invalid'; END IF;
 
