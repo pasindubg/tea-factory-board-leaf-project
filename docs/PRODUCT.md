@@ -242,23 +242,25 @@ actions all gate on it). Access is therefore two-dimensional:
 
 | Sellable bundle | Modules included | Entitlement key |
 |---|---|---|
-| Board-leaf handling (base) | Intake (suppliers, collectors, weighings) + People & access + Payments/superleaf | `leaf-handling` |
+| Board-leaf handling | Intake (suppliers, collectors, weighings) + Payments/superleaf | `leaf-handling` |
+| Workforce Management | Employees, activities, work reporting, attendance and performance | `employees` |
+| Payroll Management | Pay rules, overtime, adjustments and statements. Requires Workforce Management. | `payroll` |
 | Auction & settlement | Auction intake/cataloguing (A1), valuation & sale (A2), VAT/deductions/settlement (A3) | `auction` |
 | Production & sales | Out-turn (M7), Sifting & grades (M8), Lots/deliveries/sales (M9) | `production` |
 | Accounting | Bank/cheque reconciliation (A4), Accounts / P&L (M10) | `accounts` |
 | Marketplace / premium intelligence | Phase 2 surfaces | Phase 2 keys |
 
-(Exact bundle boundaries are a business decision; the keys are the stable
-mechanism — re-grouping modules into different bundles is config in
-`lib/roles.ts`, not a code change.)
+Each `MODULES` entry in `apps/web/lib/platform/roles.ts` declares its entitlement key.
+Overview, user and role administration, device management and personal settings
+are core features. Existing role and individual page restrictions still apply.
+Overview lists the sections the user can open. The intake summary requires
+Weighings access and the active customer count requires Customers access.
+Users without Overview land on a permitted page and can use All sections
+to switch between their assigned destinations.
 
-Bundle composition is a business decision and must stay cheap to change — the
-mechanism is per-module keys, so re-bundling is config, not code. Mechanism:
-Each `MODULES` entry in `apps/web/lib/roles.ts` declares its entitlement key.
 The workspace policy reads persisted grants through the existing authenticated
 factory identity. The migration backfills the four existing products for
-existing factories. User, role, device and personal settings remain platform
-features with existing role checks. Software owners use a separate platform login to manage grants. Business
+existing factories. Software owners use a separate platform login to manage grants. Business
 owners and staff share the same subscription ceiling. Restrictive database
 policies cover business tables and saved searches. Production can read the
 grade dictionary without acquiring auction write access. The current job
@@ -299,3 +301,76 @@ can be selected independently, including stock recording alongside an existing
 field role. Each platform can inherit its role defaults or use an explicit
 selection. On sign-in the app opens an available destination. A user with an
 empty selection sees a no-access screen for that platform.
+
+## Workforce Management and Payroll
+
+User Handling manages sign-in identities. Employee records are independent.
+Enable Workforce Management (existing employees subscription key), then Payroll Management
+in the software-owner portal. Workforce configuration and processing currently
+require a business owner.
+
+### Generic configuration
+
+Basic Data contains Employee Types, Employment Types, Departments,
+Designations, Work Locations, Units of Measure, Reporting Fields, Work Reporting
+Templates, Template Fields, Activities, Employee Type Rules, Performance
+Templates, Performance Indicators and Pay Rules. A business chooses its names
+and measurement units. The runtime has no industry-specific employee category
+or performance tab.
+
+1. Create employee types and optional organisation classifications.
+2. Define measurement fields with numeric/text/boolean/date/choice data types,
+   bounds and choice values. Assign an optional unit. Type and unit identity
+   cannot change after creation. Create a new field when its meaning changes.
+3. Create a reporting template and add its fields through Template Fields.
+   Open a template by name to configure Required, Editable and Display order.
+   Clearing Editable locks the measurement after the initial save, including
+   an optional blank. Entries with locked fields retain their employee,
+   work date and activity. The entry editor follows the template order and
+   shows only the applicable measurement fields. Earlier entries keep the
+   settings recorded when they were created.
+4. Create activities, optionally selecting a default reporting template.
+   Under Employee Type Rules assign permitted activities to each employee type.
+   An assignment can override the activity's reporting template.
+5. Create employee records and assign the employee type and optional
+   organisation classifications.
+6. In Time & Attendance → Work Reporting, choose an employee, date and allowed
+   activity. The form generates measurement inputs from the assigned template.
+   Earlier finishes cross midnight. Breaks are unpaid. The database saves the
+   field definitions with each entry, validates the measurement types and
+   snapshots the employee type. Reports on the same employee cannot overlap.
+7. Under Performance Templates and Performance Indicators define a report.
+   Calculations include total hours, days, entries, sum, average, output per
+   hour/day, ratio, sum of products, weighted average and boolean pass rate.
+   Ratios and pass rates use a configurable scale factor (100 for percentages).
+   Performance Analysis → Employee Performance generates report columns from
+   the selected template. Select compatible activity and employee type filters
+   for rankings. Department/location filters reflect current assignments.
+
+### Payroll
+
+Basic Data → Pay Rules supports effective-dated daily, hourly or manual daily
+pay and regular/OT rates. Employee overrides take priority over type rules.
+One regular-hours threshold applies across activities per worked date. For
+manual daily pay enter one amount on one entry per date. Use adjustments for
+allowances, advances and deductions, including any applicable statutory amounts.
+Review Daily pay before printing the employee statement.
+Payroll groups monthly totals by each employee's current type. Daily rates
+and the performance report's type filter use the type recorded with the work.
+
+Current registration derives attendance from work entries. Separate attendance
+and scheduled shifts, effective-dated employee assignments, generic pay
+components, monthly salary, piece-rate rules, approval, locked payroll periods,
+formula builders and optional industry setup packs are subsequent implementation
+phases. Editing an earlier pay rule still recalculates history.
+
+### Code organisation
+
+Workforce screens and actions live under lib/modules/workforce, payroll
+screens and calculations under lib/modules/payroll. Shared workforce type
+contracts, tenant-scoped read models and persistence adapters live under
+lib/shared/workforce. The reusable typed field renderer and parser are under
+lib/framework/dynamic-forms. The list framework continues to own refresh,
+selection, search and CRUD commands. Migration 0093 converts legacy shift
+measurements into user-editable activity/field/template records and preserves
+original shift IDs, pay rules and adjustments.

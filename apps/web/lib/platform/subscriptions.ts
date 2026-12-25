@@ -3,6 +3,7 @@ import type { TransactionSql } from "postgres";
 import { ownerDb } from "../neon/owner-db";
 import { requireOperator } from "./session";
 import { moduleChange } from "./products";
+import type { Entitlement } from "./roles";
 
 async function asOperator<T>(work: (tx: TransactionSql) => Promise<T>) {
   const id = await requireOperator();
@@ -14,7 +15,7 @@ async function asOperator<T>(work: (tx: TransactionSql) => Promise<T>) {
 }
 
 export async function subscriptions() {
-  return asOperator(async tx => tx<{ slug: string; active: boolean; modules: string[] }[]>`
+  return asOperator(async tx => tx<{ slug: string; active: boolean; modules: Entitlement[] }[]>`
     select w.slug, w.active, array(select g.module from public.workspace_module_grants g
       where g.factory_id = w.factory_id order by g.module) as modules
     from public.workspace_settings w order by w.slug`);

@@ -3,15 +3,11 @@
 import Link from "next/link";
 import { EntityList, type EntityListColumn } from "@/components/entity-list";
 import type { ListDefinition } from "@/components/list-controls";
-import { LovCombobox } from "@/components/lov-combobox";
 import type { LineListRow } from "@/lib/list-resources";
 import { LineDriversTable } from "./[id]/line-drivers-table";
 import { createLine, setSelectedLinesActive, updateLine } from "./actions";
 
 export type LineRow = LineListRow;
-
-const input = "w-full rounded-md border border-stone-300 bg-white px-2 py-1.5 text-sm text-stone-900 focus:border-green-600 focus:outline-none dark:border-stone-600 dark:bg-stone-800 dark:text-stone-100";
-const cellInput = "w-full min-w-24 rounded border border-stone-300 bg-white px-2 py-1 text-sm dark:border-stone-600 dark:bg-stone-900";
 
 const COLUMNS: EntityListColumn<LineRow>[] = [
   {
@@ -28,7 +24,7 @@ const COLUMNS: EntityListColumn<LineRow>[] = [
         {row.lineNo}
       </Link>
     ),
-    edit: (row, { formId }) => <input form={formId} name="line_no" aria-label="Line number" required defaultValue={row.lineNo} className={input} />,
+    input: { name: "line_no", label: "Line number", required: true },
   },
   {
     key: "name",
@@ -38,7 +34,7 @@ const COLUMNS: EntityListColumn<LineRow>[] = [
     filter: "text",
     lov: false,
     render: (row) => row.name ?? "—",
-    edit: (row, { formId }) => <input form={formId} name="name" aria-label="Line name" defaultValue={row.name ?? ""} className={input} />,
+    input: { name: "name", label: "Line name" },
   },
   {
     key: "vehicleNo",
@@ -46,6 +42,7 @@ const COLUMNS: EntityListColumn<LineRow>[] = [
     accessor: (row) => row.vehicleNo,
     sortable: true,
     filter: "text",
+    input: {},
     lovSource: "leaf.vehicles",
     lovEdit: true,
     lovName: "vehicle_id",
@@ -104,16 +101,7 @@ export function LinesTable({ rows }: { rows: LineRow[] }) {
         action: createLine,
         label: "New line",
         disabledReason: "Finish the current line change first.",
-        renderRow: ({ formId }) => (
-          <>
-            <td className="px-4 py-3"><input form={formId} name="line_no" required aria-label="Line number" className={cellInput} /></td>
-            <td className="px-4 py-3"><input form={formId} name="name" aria-label="Line name" className={cellInput} /></td>
-            <td className="px-4 py-3"><LovCombobox source="leaf.vehicles" name="vehicle_id" formId={formId} ariaLabel="Vehicle" /></td>
-            <td className="px-4 py-3 text-xs text-stone-400 dark:text-stone-500">assign after saving</td>
-            <td className="px-4 py-3" />
-            <td className="px-4 py-3" />
-          </>
-        ),
+        inline: true,
       }}
       createPlacement="toolbar"
       edit={{ action: (row, formData) => updateLine(row.id, formData) }}

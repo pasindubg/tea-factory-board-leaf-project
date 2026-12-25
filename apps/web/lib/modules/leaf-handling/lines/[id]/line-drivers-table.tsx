@@ -2,7 +2,6 @@
 
 import { EntityList, type EntityListColumn } from "@/components/entity-list";
 import type { ListDefinition } from "@/components/list-controls";
-import { LovCombobox } from "@/components/lov-combobox";
 import type { LineDriverListRow } from "@/lib/list-resources";
 import { assignDriverToLine, removeSelectedLineDrivers } from "@/lib/modules/leaf-handling/lines/actions";
 
@@ -10,7 +9,7 @@ export type LineDriverRow = LineDriverListRow;
 
 const COLUMNS: EntityListColumn<LineDriverRow>[] = [
   {
-    key: "driverName",
+    key: "driverName", input: { name: "driver_id", source: "leaf.drivers", required: true },
     label: "Driver",
     accessor: (row) => row.driverName,
     sortable: true,
@@ -61,13 +60,7 @@ export function LineDriversTable({ lineId, rows }: { lineId: string; rows: LineD
         action: (formData) => assignDriverToLine(lineId, formData),
         label: "Assign driver",
         disabledReason: "Finish the current assignment first.",
-        renderRow: ({ formId }) => (
-          <>
-            <td className="px-4 py-3"><LovCombobox source="leaf.drivers" name="driver_id" formId={formId} ariaLabel="Driver" required /></td>
-            <td className="px-4 py-3" />
-            <td className="px-4 py-3" />
-          </>
-        ),
+        inline: true,
       }}
       createPlacement="toolbar"
       commands={[

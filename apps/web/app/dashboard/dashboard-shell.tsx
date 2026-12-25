@@ -9,7 +9,7 @@ import { ActionFeedback } from "@/components/action-feedback";
 import Link from "next/link";
 import type { ModuleDef } from "@/lib/roles";
 import { SidebarNav } from "./sidebar-nav";
-import { groupForSectionSlug, sectionSlugForGroup } from "./section-routes";
+import { groupForSectionSlug, navigationHome, sectionSlugForGroup, SECTIONS_PATH } from "./section-routes";
 import { moduleForPath } from "./navigation-matches";
 
 const STORAGE_KEY = "dashboard-sidebar-collapsed";
@@ -154,8 +154,9 @@ export function DashboardShell({
 }
 
 function DashboardBreadcrumbs({ pathname, nav }: { pathname: string; nav: readonly ModuleDef[] }) {
-  if (pathname === "/dashboard") return null;
+  if (pathname === "/dashboard" || pathname === SECTIONS_PATH) return null;
 
+  const home = navigationHome(nav);
   const sectionSlug = pathname.match(/^\/dashboard\/sections\/([^/]+)/)?.[1];
   const routeGroup = groupForSectionSlug(sectionSlug);
   const currentModule = moduleForPath(nav, pathname);
@@ -166,7 +167,7 @@ function DashboardBreadcrumbs({ pathname, nav }: { pathname: string; nav: readon
 
   return (
     <nav aria-label="Breadcrumb" className="mb-5 flex min-h-8 flex-wrap items-center gap-2 text-sm">
-      <Link href="/dashboard" className="font-medium text-green-800 hover:underline dark:text-green-300">Overview</Link>
+      <Link href={home.href} className="font-medium text-green-800 hover:underline dark:text-green-300">{home.label}</Link>
       <span aria-hidden="true" className="text-stone-400">/</span>
       {group && !routeGroup && (
         <>

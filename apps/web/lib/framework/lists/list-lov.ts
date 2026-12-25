@@ -32,6 +32,18 @@ export type LovSourceKey =
   | "leaf.vehicles"
   | "leaf.drivers"
   | "users.driver-accounts"
+  | "workforce.employment-types"
+  | "workforce.departments"
+  | "workforce.designations"
+  | "workforce.locations"
+  | "workforce.units"
+  | "workforce.templates"
+  | "workforce.fields"
+  | "workforce.activities"
+  | "workforce.performance-templates"
+  | "workforce.indicators"
+  | "workforce.types"
+  | "workforce.employees"
   | "leaf.lines";
 
 export const LOV_SOURCE_KEYS = [
@@ -46,6 +58,18 @@ export const LOV_SOURCE_KEYS = [
   "leaf.vehicles",
   "leaf.drivers",
   "users.driver-accounts",
+  "workforce.employment-types",
+  "workforce.departments",
+  "workforce.designations",
+  "workforce.locations",
+  "workforce.units",
+  "workforce.templates",
+  "workforce.fields",
+  "workforce.activities",
+  "workforce.performance-templates",
+  "workforce.indicators",
+  "workforce.types",
+  "workforce.employees",
   "leaf.lines",
 ] as const satisfies readonly LovSourceKey[];
 

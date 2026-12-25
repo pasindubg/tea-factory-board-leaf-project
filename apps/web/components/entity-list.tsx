@@ -1,7 +1,9 @@
 "use client";
 
+import { createInlineSubmit } from "./inline-submit";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
+import { cellInput, InlineCell, InlineDraft, useDraftState, type Draft, type InlineField } from "./inline-field";
 import { useRouter } from "next/navigation";
 import { showAppToast } from "@/components/action-feedback";
 import { ConfirmationDialog } from "@/components/confirmation-dialog";
@@ -47,10 +49,11 @@ import type { ListResourceKey, ListResourceRequest, ListResourceRow } from "@/li
  * using `defaultValue`) the instant an inline create/edit is submitted, error
  * or not.
  */
-function handleInlineFormSubmit(action: (formData: FormData) => Promise<void>) {
+function handleInlineFormSubmit(submit: ReturnType<typeof createInlineSubmit>, action: (formData: FormData) => Promise<void>) {
   return (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    void action(new FormData(event.currentTarget));
+    const form = event.currentTarget;
+    void submit(() => action(new FormData(form)));
   };
 }
 
@@ -95,13 +98,18 @@ export type EntityListCellContext = {
 };
 
 export type EntityListColumn<Row> = ColumnDef<Row> & {
+  /** Shared by the draft row and the selected row's editor. */
+  input?: InlineField<Row>;
+  /** Order within a consecutive group of template-driven columns. Null hides an unrelated field. */
+  draftPosition?: (draft: Draft<Row>) => number | null;
+  /** Transient inputs such as a new account's password have no stored display cell. */
+  createOnly?: boolean;
   headerClassName?: string;
   cellClassName?: string;
   render?: (row: Row, context: EntityListCellContext) => ReactNode;
   edit?: (row: Row, context: { formId: string }) => ReactNode;
 };
 
-const LOV_EDIT_INPUT_CLASS = "w-full rounded border border-stone-300 bg-white px-2 py-1 text-sm dark:border-stone-600 dark:bg-stone-900";
 /** Fixed width of the leading checkbox column, matching ListSelectionCell. */
 const SELECTION_COLUMN_WIDTH = 48;
 /**
@@ -225,26 +233,21 @@ function editCellContent<Row>(
       defaultValue={stored == null ? "" : String(stored)}
       defaultLabel={label == null ? "" : String(label)}
       ariaLabel={column.label}
-      className={LOV_EDIT_INPUT_CLASS}
+      className={cellInput}
     />
   );
 }
 
 export type EntityListCreate<Row> = {
+  /** Generate a draft row from the table's column inputs. */
+  inline?: boolean;
+  saveLabel?: string;
   action: (formData: FormData) => Promise<ListMutationResult>;
-  panelTitle?: string;
-  /** Optional layout treatment for a large create form inside a constrained list panel. */
-  panelClassName?: string;
   label?: string;
   disabledReason?: string;
   onSuccess?: () => void;
   /** Opens a create workflow rendered by the surrounding detail workspace. */
   onOpen?: () => void;
-  render?: (context: {
-    action: (formData: FormData) => Promise<void>;
-    close: () => void;
-    rows: Row[];
-  }) => ReactNode;
   /** Renders table cells for a draft row whose controls belong to formId. */
   renderRow?: (context: {
     formId: string;
@@ -260,12 +263,6 @@ export type EntityListEdit<Row> = {
   saveLabel?: string;
   formId?: (row: Row) => string;
   onSuccess?: (row: Row) => void;
-  /** Use for editors that replace the complete row instead of individual cells. */
-  renderPanel?: (context: {
-    row: Row;
-    action: (formData: FormData) => Promise<void>;
-    close: () => void;
-  }) => ReactNode;
 };
 
 export type EntityListDelete<Row> = {
@@ -405,6 +402,26 @@ export function EntityListTabs({
   );
 }
 
+export function draftColumns<Row>(columns: EntityListColumn<Row>[], draft: Draft<Row>) {
+  const result: EntityListColumn<Row>[] = [];
+  let index = 0;
+  while (index < columns.length) {
+    if (!columns[index].draftPosition) {
+      result.push(columns[index++]);
+      continue;
+    }
+    const group: { column: EntityListColumn<Row>; position: number }[] = [];
+    while (columns[index]?.draftPosition) {
+      const column = columns[index++];
+      const position = column.draftPosition!(draft);
+      if (position !== null) group.push({ column, position });
+    }
+    group.sort((a, b) => a.position - b.position);
+    result.push(...group.map(item => item.column));
+  }
+  return result;
+}
+
 type EntityListRenderMode = "workflow" | "matrix";
 
 type EntityListCommonProps<Row> = {
@@ -450,7 +467,7 @@ type EntityListCommonProps<Row> = {
   /** Stable search popover id for a framework search trigger rendered outside the list panel. */
   searchPanelId?: string;
   /** Initial and route-persistent controls for a specific operational list. */
-  listControls?: { initialFilters?: Record<string, string>; storageKey?: string };
+  listControls?: { includeRow?: (row: Row) => boolean; initialFilters?: Record<string, string>; storageKey?: string };
 } & (
   | {
       render?: undefined;
@@ -637,6 +654,8 @@ function EntityListPanel<Row>({
   loadMore,
   applySearch,
 }: EntityListPanelProps<Row>) {
+  const [savingInline, setSavingInline] = useState(false);
+  const [submitInline] = useState(() => createInlineSubmit(setSavingInline));
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -651,19 +670,28 @@ function EntityListPanel<Row>({
   const { visible: prefixVisible } = useInvoicePrefix();
   const [prefixMenuAt, setPrefixMenuAt] = useState<{ x: number; y: number } | null>(null);
   const tableId = `entity-list-${useId().replace(/:/g, "")}`;
-  const controls = useListControls(rows, definition.columns, { ...listControls, searchState, onApplySearch: applySearch });
+  const draftState = useDraftState();
+  const scopedRows = listControls?.includeRow ? rows.filter(listControls.includeRow) : rows;
+  const controls = useListControls(scopedRows, definition.columns, { ...listControls, searchState, onApplySearch: applySearch });
   const visibleRows = controls.rows;
   const selectionMode = definition.selectionMode ?? "single";
-  const selection = useListSelection(rows, { mode: selectionMode, getId });
-  const selectedRows = rows.filter((row) => selection.selectedIds.has(getId(row)));
+  const selection = useListSelection(scopedRows, { mode: selectionMode, getId });
+  const selectedRows = scopedRows.filter((row) => selection.selectedIds.has(getId(row)));
   const editingRow = rows.find((row) => getId(row) === editingId) ?? null;
   const supportsCreate = Boolean(
-    definition.add && create && (create.render || create.renderRow || create.onOpen),
+    definition.add && create && (create.inline || create.renderRow || create.onOpen),
   );
   const createFormId = `entity-create-${useId().replace(/:/g, "")}`;
-  const inlineCreating = Boolean(adding && create?.renderRow);
+  const inlineCreating = Boolean(adding && (create?.inline || create?.renderRow));
   // Custom create rows emit positional cells; never reorder or omit form inputs.
   const formLayout = inlineCreating || Boolean(editingId);
+  const draftRow = useRef<HTMLTableRowElement>(null);
+  useEffect(() => {
+    if (!draftRow.current) return;
+    if (tableViewportRef.current) tableViewportRef.current.scrollLeft = 0;
+    draftRow.current.scrollIntoView({ block: "nearest", inline: "nearest" });
+    draftRow.current.querySelector<HTMLElement>("input:not([type=hidden]):enabled,select:enabled,textarea:enabled")?.focus({ preventScroll: true });
+  }, [inlineCreating, editingId]);
   const viewMode = formLayout ? "table" : savedViewMode;
 
   // `sideList` is an object prop with a fresh identity every render, so the
@@ -696,14 +724,22 @@ function EntityListPanel<Row>({
     return () => observer.disconnect();
   }, [viewMode, hasSideList]);
 
-  const columnWidth = (column: EntityListColumn<Row>) =>
-    columnWidths[column.key] ?? column.minWidth ?? DEFAULT_COLUMN_MIN_WIDTH;
+  const columnWidth = (column: EntityListColumn<Row>) => {
+    const width = columnWidths[column.key] ?? column.minWidth ?? DEFAULT_COLUMN_MIN_WIDTH;
+    return formLayout && column.input ? Math.max(width, column.minWidth ?? (column.searchInput === "date" ? 185 : DEFAULT_COLUMN_MIN_WIDTH)) : width;
+  };
 
   // What the TABLE draws. `searchOnly` columns stay in definition.columns — so
   // useListControls and the search panel still see them — but have no header,
   // no cell, and take up no width here.
-  const defaultColumns = definition.columns.filter((column) => !column.searchOnly);
-  const tableColumns = resolveListFields(defaultColumns, { order, hidden }, formLayout).visible;
+  const defaultColumns = definition.columns.filter(column => !column.searchOnly && !column.createOnly);
+  const formColumns = inlineCreating
+    ? definition.columns.filter(column => !column.searchOnly)
+    : resolveListFields(defaultColumns, { order, hidden }, formLayout).visible;
+
+  const tableColumns = formLayout ? draftColumns<Row>(formColumns, {
+    changes: draftState[0], row: editingRow ?? undefined,
+  }) : formColumns;
 
   // Table mode is as wide as its columns; the viewport scrolls to reach them.
   const tableWidth = (selectionMode === "multi" ? SELECTION_COLUMN_WIDTH : 0)
@@ -775,6 +811,7 @@ function EntityListPanel<Row>({
       create.onOpen();
       return;
     }
+    draftState[1]({});
     setAdding(true);
   }
 
@@ -916,7 +953,7 @@ function EntityListPanel<Row>({
           enableEdit={Boolean(definition.edit && edit && edit.canEdit !== false)}
           onEdit={{
             label: edit?.label,
-            onClick: () => setEditingId(getId(selectedRows[0])),
+            onClick: () => { draftState[1]({}); setEditingId(getId(selectedRows[0])); },
             disabled: !editEnabled,
           }}
           enableDelete={Boolean(definition.delete && deleteAction && canDelete)}
@@ -930,21 +967,21 @@ function EntityListPanel<Row>({
           {sideSortColumn && <SortButton col={sideSortColumn} controls={controls} />}
           {inlineCreating && (
             <>
-              <button type="button" onClick={() => setAdding(false)} className="min-h-10 rounded-full border border-stone-300 px-4 text-sm font-semibold dark:border-stone-600">
+              <button type="button" disabled={savingInline} onClick={() => setAdding(false)} className="min-h-10 rounded-full border border-stone-300 px-4 text-sm font-semibold dark:border-stone-600">
                 Cancel
               </button>
-              <button form={createFormId} className="min-h-10 rounded-full bg-green-700 px-4 text-sm font-semibold text-white">
-                Save
+              <button disabled={savingInline} form={createFormId} className="min-h-10 rounded-full bg-green-700 px-4 text-sm font-semibold text-white">
+                {savingInline ? "Saving…" : create?.saveLabel ?? "Save"}
               </button>
             </>
           )}
-          {editingRow && edit && !edit.renderPanel && (
+          {editingRow && edit && (
             <>
-              <button type="button" onClick={() => setEditingId(null)} className="min-h-10 rounded-full border border-stone-300 px-4 text-sm font-semibold dark:border-stone-600">
+              <button type="button" disabled={savingInline} onClick={() => setEditingId(null)} className="min-h-10 rounded-full border border-stone-300 px-4 text-sm font-semibold dark:border-stone-600">
                 Cancel
               </button>
-              <button form={edit.formId?.(editingRow) ?? `entity-edit-${getId(editingRow)}`} className="min-h-10 rounded-full bg-green-700 px-4 text-sm font-semibold text-white">
-                {edit.saveLabel ?? "Save"}
+              <button disabled={savingInline} form={edit.formId?.(editingRow) ?? `entity-edit-${getId(editingRow)}`} className="min-h-10 rounded-full bg-green-700 px-4 text-sm font-semibold text-white">
+                {savingInline ? "Saving…" : edit.saveLabel ?? "Save"}
               </button>
             </>
           )}
@@ -991,21 +1028,6 @@ function EntityListPanel<Row>({
         </ListCommandToolbar>
       )}
 
-      {supportsCreate && create?.render && !create.renderRow && (
-        <ListCreatePanel open={adding} title={create.panelTitle ?? create.label ?? "Add record"} className={create.panelClassName}>
-          {create.render({
-            action: mutationAction(create.action, {
-              onSuccess: () => {
-                create.onSuccess?.();
-                setAdding(false);
-              },
-            }),
-            close: () => setAdding(false),
-            rows,
-          })}
-        </ListCreatePanel>
-      )}
-
       {activePanelCommand?.panel && (
         <ListCreatePanel
           open
@@ -1049,25 +1071,6 @@ function EntityListPanel<Row>({
         </AppDrawer>
       )}
 
-      {editingRow && edit?.renderPanel && (
-        <ListCreatePanel open title={edit.label ?? "Edit record"}>
-          {edit.renderPanel({
-            row: editingRow,
-            action: mutationAction(
-              (formData) => edit.action(editingRow, formData),
-              {
-                onSuccess: () => {
-                  edit.onSuccess?.(editingRow);
-                  selection.clear();
-                  setEditingId(null);
-                },
-              },
-            ),
-            close: () => setEditingId(null),
-          })}
-        </ListCreatePanel>
-      )}
-
       {(summary ?? beforeTable)?.(rows)}
       <ListSearchPanel columns={definition.columns} controls={controls} toggles={definition.searchToggles} label={sideList?.searchLabel} id={searchPanelId} listScope={scope} />
       {sideList ? (
@@ -1109,7 +1112,7 @@ function EntityListPanel<Row>({
           {inlineCreating && create ? (
             <form
               id={createFormId}
-              onSubmit={handleInlineFormSubmit(mutationAction(create.action, {
+              onSubmit={handleInlineFormSubmit(submitInline, mutationAction(create.action, {
                 onSuccess: () => {
                   create.onSuccess?.();
                   setAdding(false);
@@ -1176,11 +1179,18 @@ function EntityListPanel<Row>({
               ))}
             </tr>
           </thead>
+          <InlineDraft state={draftState}>
           <tbody>
-            {inlineCreating && create?.renderRow ? (
-              <tr className="border-b border-green-200 bg-green-50/70 align-top dark:border-green-900 dark:bg-green-950/20">
+            {inlineCreating && create ? (
+              <tr ref={create.inline ? draftRow : undefined} className="border-b border-green-200 bg-green-50/70 align-top dark:border-green-900 dark:bg-green-950/20">
                 {selectionMode === "multi" ? <td className="w-12 px-4 py-3" /> : null}
-                {create.renderRow({ formId: createFormId, rows })}
+                {create.renderRow ? create.renderRow({ formId: createFormId, rows }) : (
+                    tableColumns.map(column => (
+                      <td key={column.key} className="px-3 py-2 align-middle">
+                        <InlineCell column={column} formId={createFormId} rows={rows} />
+                      </td>
+                    ))
+                )}
               </tr>
             ) : null}
             {visibleRows.map((row) => {
@@ -1191,6 +1201,7 @@ function EntityListPanel<Row>({
               return (
                 <tr
                   key={id}
+                  ref={editing && create?.inline ? draftRow : undefined}
                   {...selection.rowProps(id, changing || refreshing)}
                   className={[
                     "cursor-pointer border-b border-stone-100 align-top last:border-0 dark:border-stone-800",
@@ -1207,47 +1218,49 @@ function EntityListPanel<Row>({
                     onChange={() => selection.toggle(id)}
                     disabled={changing || refreshing}
                   />
-                  {tableColumns.map((column, index) => (
-                    <td
-                      key={column.key}
-                      // Truncated text is unreadable without the whole value,
-                      // so every cell carries it. Skipped while editing: the
-                      // cell is an input the user is already reading.
-                      title={editing ? undefined : cellTitle(column, row)}
-                      onContextMenu={column.prefixColumn ? (event) => {
-                        event.preventDefault();
-                        // The row selects on click; a right-click must not.
-                        event.stopPropagation();
-                        setPrefixMenuAt({ x: event.clientX, y: event.clientY });
-                      } : undefined}
-                      className={["px-4 py-3", column.cellClassName].filter(Boolean).join(" ")}
-                    >
-                      {editing && edit && formId && index === 0 && (
-                        <form
-                          id={formId}
-                          onSubmit={handleInlineFormSubmit(mutationAction(
-                            (formData) => edit.action(row, formData),
-                            {
-                              onSuccess: () => {
-                                edit.onSuccess?.(row);
-                                selection.clear();
-                                setEditingId(null);
+                    {tableColumns.map((column, index) => (
+                      <td
+                        key={column.key}
+                        // Truncated text is unreadable without the whole value,
+                        // so every cell carries it. Skipped while editing: the
+                        // cell is an input the user is already reading.
+                        title={editing ? undefined : cellTitle(column, row)}
+                        onContextMenu={column.prefixColumn ? (event) => {
+                          event.preventDefault();
+                          // The row selects on click; a right-click must not.
+                          event.stopPropagation();
+                          setPrefixMenuAt({ x: event.clientX, y: event.clientY });
+                        } : undefined}
+                        className={[editing && column.input ? "px-3 py-2 align-middle" : "px-4 py-3", column.cellClassName].filter(Boolean).join(" ")}
+                      >
+                        {editing && edit && formId && index === 0 && (
+                          <form
+                            id={formId}
+                            onSubmit={handleInlineFormSubmit(submitInline, mutationAction(
+                              (formData) => edit.action(row, formData),
+                              {
+                                onSuccess: () => {
+                                  edit.onSuccess?.(row);
+                                  selection.clear();
+                                  setEditingId(null);
+                                },
                               },
-                            },
-                          ))}
-                        />
-                      )}
-                      {editing && formId && (column.edit || (column.lovSource && column.lovEdit))
-                        ? editCellContent(column, row, formId)
-                        : column.render
-                          ? column.render(row, cellContext)
-                          : column.boolean
-                            ? <BooleanPill value={column.accessor?.(row)} />
-                            : column.prefixColumn
-                              ? displayInvoiceNo(accessorText(column.accessor?.(row)), prefixVisible) || "—"
-                              : accessorText(column.accessor?.(row)) || "—"}
-                    </td>
-                  ))}
+                            ))}
+                          />
+                        )}
+                        {editing && formId && column.input
+                          ? <InlineCell column={column} formId={formId} row={row} rows={rows} />
+                          : editing && formId && (column.edit || (column.lovSource && column.lovEdit))
+                          ? editCellContent(column, row, formId)
+                          : column.render
+                            ? column.render(row, cellContext)
+                            : column.boolean
+                              ? <BooleanPill value={column.accessor?.(row)} />
+                              : column.prefixColumn
+                                ? displayInvoiceNo(accessorText(column.accessor?.(row)), prefixVisible) || "—"
+                                : accessorText(column.accessor?.(row)) || "—"}
+                      </td>
+                    ))}
                 </tr>
               );
             })}
@@ -1263,6 +1276,7 @@ function EntityListPanel<Row>({
               </tr>
             )}
           </tbody>
+          </InlineDraft>
           {footer && rows.length > 0 && (
             <tfoot>{footer({ rows, visibleRows, selectionColumn: selectionMode === "multi", columns: tableColumns })}</tfoot>
           )}

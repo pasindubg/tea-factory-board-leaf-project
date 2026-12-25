@@ -1,5 +1,7 @@
 "use client";
 
+import { cellInput } from "@/components/inline-field";
+
 import { useState } from "react";
 import { LovCombobox } from "@/components/lov-combobox";
 import { BAG_TYPES } from "@/lib/modules/auction/bag-types";
@@ -25,7 +27,6 @@ export type NewInvoiceDefaults = {
   saleNo: string | null;
 };
 
-const cellInput = "w-full min-w-24 rounded border border-stone-300 bg-white px-2 py-1 text-sm dark:border-stone-600 dark:bg-stone-900";
 // Wide enough for a whole yyyy-mm-dd plus the native date picker glyph, so the
 // control never wraps onto a second line.
 const dateInput = "w-full min-w-40 rounded border border-stone-300 bg-white px-2 py-1 text-sm dark:border-stone-600 dark:bg-stone-900";

@@ -593,6 +593,23 @@ export type ListResourceContracts = {
   "auction.brokers": { params: undefined; row: AuctionBrokerListRow };
   "auction.marks": { params: undefined; row: AuctionMarkListRow };
   "auction.broker-rates": { params: undefined; row: AuctionBrokerRateListRow };
+  "workforce.employment-types": { params: Record<string, never>; row: import("./shared/workforce/catalog").Catalog["employment-types"][number] };
+  "workforce.departments": { params: Record<string, never>; row: import("./shared/workforce/catalog").Catalog["departments"][number] };
+  "workforce.designations": { params: Record<string, never>; row: import("./shared/workforce/catalog").Catalog["designations"][number] };
+  "workforce.locations": { params: Record<string, never>; row: import("./shared/workforce/catalog").Catalog["locations"][number] };
+  "workforce.units": { params: Record<string, never>; row: import("./shared/workforce/catalog").Catalog["units"][number] };
+  "workforce.templates": { params: Record<string, never>; row: import("./shared/workforce/catalog").Catalog["templates"][number] };
+  "workforce.fields": { params: Record<string, never>; row: import("./shared/workforce/catalog").Catalog["fields"][number] };
+  "workforce.template-fields": { params: Record<string, never>; row: import("./shared/workforce/catalog").Catalog["template-fields"][number] };
+  "workforce.activities": { params: Record<string, never>; row: import("./shared/workforce/catalog").Catalog["activities"][number] };
+  "workforce.type-activities": { params: Record<string, never>; row: import("./shared/workforce/catalog").Catalog["type-activities"][number] };
+  "workforce.performance-templates": { params: Record<string, never>; row: import("./shared/workforce/catalog").Catalog["performance-templates"][number] };
+  "workforce.indicators": { params: Record<string, never>; row: import("./shared/workforce/catalog").Catalog["indicators"][number] };
+  "workforce.types": { params: {month:string}; row: import("./shared/workforce/model").Records["types"][number] };
+  "workforce.employees": { params: {month:string}; row: import("./shared/workforce/model").Records["employees"][number] };
+  "workforce.shifts": { params: {month:string}; row: import("./shared/workforce/model").Records["shifts"][number] };
+  "workforce.rates": { params: {month:string}; row: import("./shared/workforce/model").Records["rates"][number] };
+  "workforce.adjustments": { params: {month:string}; row: import("./shared/workforce/model").Records["adjustments"][number] };
   "stock.reports": { params: undefined; row: TeaStockReportRow };
   "auction.grades": { params: undefined; row: AuctionGradeListRow };
   "auction.invoice-prefixes": { params: undefined; row: AuctionInvoicePrefixListRow };
@@ -640,6 +657,23 @@ export const LIST_RESOURCE_KEYS = [
   "auction.brokers",
   "auction.marks",
   "auction.broker-rates",
+  "workforce.employment-types",
+  "workforce.departments",
+  "workforce.designations",
+  "workforce.locations",
+  "workforce.units",
+  "workforce.templates",
+  "workforce.fields",
+  "workforce.template-fields",
+  "workforce.activities",
+  "workforce.type-activities",
+  "workforce.performance-templates",
+  "workforce.indicators",
+  "workforce.types",
+  "workforce.employees",
+  "workforce.shifts",
+  "workforce.rates",
+  "workforce.adjustments",
   "stock.reports",
   "auction.grades",
   "auction.invoice-prefixes",

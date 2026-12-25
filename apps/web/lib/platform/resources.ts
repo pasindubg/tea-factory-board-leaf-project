@@ -1,4 +1,5 @@
 import type { Entitlement } from "./roles";
+import { productEnabled } from "./products";
 import type { TenantTable } from "./tenant-data";
 
 type Product = Entitlement | "core";
@@ -12,6 +13,19 @@ export const tableProducts = {
   quality_tiers: "leaf-handling", request_types: "leaf-handling", supplier_adjustments: "leaf-handling",
   supplier_messages: "leaf-handling", supplier_requests: "leaf-handling", supplier_registration_counters: "leaf-handling",
   supplier_tiers: "leaf-handling", suppliers: "leaf-handling", vehicles: "leaf-handling", weighings: "leaf-handling",
+  workforce_employment_types: "employees",
+  workforce_departments: "employees",
+  workforce_designations: "employees",
+  workforce_locations: "employees",
+  workforce_units: "employees",
+  workforce_templates: "employees",
+  workforce_fields: "employees",
+  workforce_template_fields: "employees",
+  workforce_activities: "employees",
+  workforce_type_activities: "employees",
+  workforce_performance_templates: "employees",
+  workforce_indicators: "employees",
+  workforce_types:"employees", workforce_employees: "employees", workforce_shifts: "employees", payroll_rates: "payroll", payroll_adjustments: "payroll",
   tea_stock_reports: "production",
   auction_audit: "auction", auction_bundled_dispatch_invoices: "auction", auction_bundled_dispatches: "auction",
   auction_dispatch_lot_checks: "auction", auction_dispatch_bags: "auction", auction_dispatch_bag_events: "auction",
@@ -35,7 +49,7 @@ export const bucketProducts = {
 } satisfies Record<string, Product>;
 
 export function assertProduct(modules: readonly Entitlement[], catalog: Record<string, Product>, key: string) {
-  if (!Object.hasOwn(catalog, key) || (catalog[key] !== "core" && !modules.includes(catalog[key] as Entitlement))) {
+  if (!Object.hasOwn(catalog, key) || !productEnabled(modules, catalog[key])) {
     throw new Error("This operation is unavailable in this workspace.");
   }
 }

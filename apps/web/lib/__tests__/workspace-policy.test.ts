@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { workspaceAllows, parsePilotWorkspace, readWorkspace, workspaceMobileFlows } from "../workspace-policy";
 import { MODULES, PAGE_DEFINITIONS } from "../roles";
-import { requireModuleAccess, requirePagePermission } from "../profile";
+import { requireModuleAccess, requirePageAccess, requirePagePermission } from "../profile";
 import { visibleModules } from "@/lib/platform/visible-modules";
 
 const actor = vi.hoisted(() => vi.fn());
@@ -32,6 +32,34 @@ describe("workspace authorization", () => {
     expect(await readWorkspace(client({ ...row, modules: ["unknown"] }) as never, profile)).toBeNull();
   });
 
+  it("allows attendance setup independently of payroll", () => {
+    for (const key of ["employee-types", "employee-type-rules"]) {
+      expect(workspaceAllows({ ...a, modules: ["employees"] }, key)).toBe(true);
+      expect(workspaceAllows({ ...a, modules: ["payroll"] }, key)).toBe(false);
+    }
+    expect(workspaceAllows({ ...a, modules: ["employees"] }, "payroll")).toBe(false);
+  });
+
+  it("keeps Overview available to workforce-only and unsubscribed business owners", async () => {
+    vi.stubEnv("BLM_WORKSPACES", undefined);
+    for (const modules of [["employees", "payroll"], ["employees"], []]) {
+      const client = { ...db, rpc: async () => ({
+        data: { factory_id: a.factoryId, slug: a.slug, modules },
+        error: null,
+      }) };
+      actor.mockReturnValue({ profile, supabase: client });
+      const { profile: account } = await requirePageAccess("overview");
+      expect(workspaceAllows(account.workspace, "overview")).toBe(true);
+      expect(workspaceAllows(account.workspace, "weighings")).toBe(false);
+      const keys = (await visibleModules(client as never, account)).map(mod => mod.key);
+      expect(keys[0]).toBe("overview");
+      expect(keys).not.toContain("weighings");
+      expect(keys.includes("payroll")).toBe(modules.includes("payroll"));
+      expect(keys.includes("employees")).toBe(modules.includes("employees"));
+    }
+    expect(workspaceAllows(null, "overview")).toBe(false);
+  });
+
   it("retains existing destinations when the database grants the original products", async () => {
     vi.stubEnv("BLM_WORKSPACES", undefined);
     const result = { ...db, rpc: async () => ({
@@ -39,8 +67,9 @@ describe("workspace authorization", () => {
       error: null,
     }) };
     const workspace = await readWorkspace(result as never, profile);
-    for (const mod of MODULES) expect(workspaceAllows(workspace, mod.key)).toBe(true);
-    for (const page of PAGE_DEFINITIONS) expect(workspaceAllows(workspace, page.moduleKey)).toBe(true);
+    const newDestinations = new Set(MODULES.filter(mod => mod.entitlement === "employees" || mod.entitlement === "payroll").map(mod => mod.key));
+    for (const mod of MODULES) expect(workspaceAllows(workspace, mod.key)).toBe(!newDestinations.has(mod.key));
+    for (const page of PAGE_DEFINITIONS) expect(workspaceAllows(workspace, page.moduleKey)).toBe(!newDestinations.has(page.moduleKey));
     expect(workspaceAllows(workspace, "unknown")).toBe(false);
     vi.stubEnv("BLM_WORKSPACE_SLUG", b.slug);
     expect(await readWorkspace(result as never, profile)).toBeNull();
@@ -65,8 +94,8 @@ describe("workspace authorization", () => {
     const keys = (await visibleModules(db as never, { ...profile, workspace: (await readWorkspace(db as never, profile))! })).map(m => m.key);
     expect(keys).toContain("users");
     expect(keys).toContain("stock-reports");
-    expect(keys).not.toContain("overview");
-    await expect(requirePagePermission("auction-sales", "delete")).rejects.toThrow("Redirect /dashboard/stock-reports");
+    expect(keys).toContain("overview");
+    await expect(requirePagePermission("auction-sales", "delete")).rejects.toThrow("Redirect /dashboard");
     await expect(requireModuleAccess("auction", ["auction-sales"])).rejects.toThrow("Redirect");
     expect((await requireModuleAccess("stock-reports")).profile.id).toBe(profile.id);
   });

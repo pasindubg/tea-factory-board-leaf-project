@@ -7,9 +7,6 @@ import { createVehicle, setSelectedVehiclesActive, updateVehicle } from "./actio
 
 export type VehicleRow = VehicleListRow;
 
-const input = "w-full rounded-md border border-stone-300 bg-white px-2 py-1.5 text-sm text-stone-900 focus:border-green-600 focus:outline-none dark:border-stone-600 dark:bg-stone-800 dark:text-stone-100";
-const cellInput = "w-full min-w-24 rounded border border-stone-300 bg-white px-2 py-1 text-sm dark:border-stone-600 dark:bg-stone-900";
-
 const COLUMNS: EntityListColumn<VehicleRow>[] = [
   {
     key: "vehicleNo",
@@ -19,7 +16,7 @@ const COLUMNS: EntityListColumn<VehicleRow>[] = [
     filter: "text",
     lov: false,
     cellClassName: "font-medium",
-    edit: (row, { formId }) => <input form={formId} name="vehicle_no" aria-label="Vehicle number" required defaultValue={row.vehicleNo} className={input} />,
+    input: { name: "vehicle_no", label: "Vehicle number", required: true },
   },
   {
     key: "makeModel",
@@ -29,7 +26,7 @@ const COLUMNS: EntityListColumn<VehicleRow>[] = [
     filter: "text",
     lov: false,
     render: (row) => row.makeModel ?? "—",
-    edit: (row, { formId }) => <input form={formId} name="make_model" aria-label="Make and model" defaultValue={row.makeModel ?? ""} className={input} />,
+    input: { name: "make_model", label: "Make and model" },
   },
   {
     key: "capacityKg",
@@ -40,7 +37,7 @@ const COLUMNS: EntityListColumn<VehicleRow>[] = [
     lov: false,
     minWidth: 110,
     render: (row) => (row.capacityKg == null ? "—" : Number(row.capacityKg).toLocaleString()),
-    edit: (row, { formId }) => <input form={formId} name="capacity_kg" aria-label="Capacity in kg" type="number" min="0" step="0.01" defaultValue={row.capacityKg == null ? "" : String(row.capacityKg)} className={input} />,
+    input: { name: "capacity_kg", label: "Capacity in kg", type: "number", step: 0.01, min: 0 },
   },
   {
     key: "active",
@@ -76,14 +73,7 @@ export function VehiclesTable({ rows }: { rows: VehicleRow[] }) {
         action: createVehicle,
         label: "New vehicle",
         disabledReason: "Finish the current vehicle change first.",
-        renderRow: ({ formId }) => (
-          <>
-            <td className="px-4 py-3"><input form={formId} name="vehicle_no" required aria-label="Vehicle number" className={cellInput} /></td>
-            <td className="px-4 py-3"><input form={formId} name="make_model" aria-label="Make and model" className={cellInput} /></td>
-            <td className="px-4 py-3"><input form={formId} name="capacity_kg" type="number" min="0" step="0.01" aria-label="Capacity in kg" className={`${cellInput} text-right`} /></td>
-            <td className="px-4 py-3" />
-          </>
-        ),
+        inline: true,
       }}
       createPlacement="toolbar"
       edit={{ action: (row, formData) => updateVehicle(row.id, formData) }}

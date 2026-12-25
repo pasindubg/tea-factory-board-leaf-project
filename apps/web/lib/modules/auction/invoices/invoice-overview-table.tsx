@@ -1,5 +1,7 @@
 "use client";
 
+import { cellInput as inputClass } from "@/components/inline-field";
+
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { EntityList, type EntityListColumn, type EntityListCommand } from "@/components/entity-list";
@@ -18,7 +20,6 @@ import { NewInvoiceRow, type GradeOption, type NewInvoiceDefaults } from "./new-
 
 export type InvoiceOverviewRow = AuctionInvoiceOverviewListRow;
 
-const inputClass = "w-full rounded border border-stone-300 bg-white px-2 py-1 text-sm dark:border-stone-600 dark:bg-stone-900";
 
 /**
  * Keeps a value on a single line. The column is given room to fit the common

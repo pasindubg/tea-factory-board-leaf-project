@@ -1,7 +1,8 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { manageBusiness, InputError } from "@/lib/platform/businesses";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { signInWithPassword, signOut } from "@/lib/neon/auth";
 import { sessionFromSetCookie, cookieForSession } from "@/lib/neon/session-cookie";
 import { platformCookie, platformLoginAllowed, verifyOperator } from "@/lib/platform/session";
@@ -40,4 +41,18 @@ export async function logout() {
 export async function changeModule(form: FormData) {
   await updateSubscription(form);
   redirect("/platform?workspace=" + encodeURIComponent(String(form.get("workspace"))) + "&saved=1");
+}
+
+export async function saveBusiness(_previous: string, form: FormData) {
+  let slug: string;
+  try {
+    slug = await manageBusiness(form);
+  } catch (error) {
+    unstable_rethrow(error);
+    if (error instanceof InputError) return error.message;
+    if ((error as {code?: string}).code === "23505")
+      return "That workspace code, email or username is already in use.";
+    return "Could not save changes. Refresh the business and try again.";
+  }
+  redirect("/platform?workspace=" + encodeURIComponent(slug) + "&saved=" + form.get("action"));
 }

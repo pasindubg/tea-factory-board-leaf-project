@@ -2,7 +2,7 @@ import "server-only";
 import { MODULES, type Entitlement, type Role } from "./roles";
 import { mobileFlowsFor, type MobileFlow } from "./user-feature-access";
 
-import { products, mobileProducts } from "./products";
+import { products, mobileProducts, productEnabled } from "./products";
 
 export type Workspace = Readonly<{
   factoryId: string;
@@ -64,10 +64,10 @@ export async function readWorkspace(
 
 export function workspaceAllows(workspace: Workspace | null | undefined, key: string): boolean {
   if (!workspace) return false;
-  // Account administration is independent of the factory's purchased products.
-  if (["personal-settings", "users", "roles", "user-devices"].includes(key)) return true;
+  // Settings lives in the user menu, outside the module registry.
+  if (key === "personal-settings") return true;
   const product = key === "auction" ? "auction" : MODULES.find(mod => mod.key === key)?.entitlement;
-  return !!product && workspace.modules.includes(product);
+  return !!product && productEnabled(workspace.modules, product);
 }
 
 export function mobileEnabled(workspace: Workspace, flow: MobileFlow) {

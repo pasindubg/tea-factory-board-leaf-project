@@ -67,6 +67,34 @@ export async function loadMobileRegistrationResource(request: Request, input: un
   if (error) return NextResponse.json({ error: friendlyError(error) }, { status: 400 });
   return NextResponse.json({ ok: true, rows: data ?? [] });
 }
+import { readCatalogRows } from "./shared/workforce/catalog-data";
+import type { CatalogKind } from "./shared/workforce/catalog";
+
+function workforceCatalogResource(kind: CatalogKind, moduleKey: string): ResourceDefinition {
+  return {
+    moduleKey,
+    parse: parseNoListParams,
+    async load({supabase}) { return {ok:true, rows:await readCatalogRows(supabase,kind)}; },
+  };
+}
+import { readRows } from "./shared/workforce/data";
+import type { Kind } from "./shared/workforce/model";
+
+function workforceResource(kind: Kind, moduleKey: string): ResourceDefinition {
+  return {
+    moduleKey,
+    parse(input) {
+      const month = (input as { month?: unknown } | null)?.month;
+      if (typeof month !== "string" || !/^(20\d\d|2100)-(0[1-9]|1[0-2])$/.test(month)
+        || Object.keys(input as object).length !== 1) return { ok: false, error: "Invalid month." };
+      return { ok: true, value: { month } };
+    },
+    async load({ supabase }, params) {
+      return { ok: true, rows: await readRows(supabase, kind, String(params.month)) };
+    },
+  };
+}
+
 type ResourceParams = Readonly<Record<string, unknown>>;
 type ResourceSearchArgs = {
   criteria: Record<string, string>;
@@ -1802,6 +1830,23 @@ export const resources: Record<ListResourceKey, ResourceDefinition> = {
       return { ok: true, rows: rateListRows((data ?? []) as unknown as Record<string, unknown>[]) };
     },
   },
+  "workforce.employment-types": workforceCatalogResource("employment-types", "workforce-employment-types"),
+  "workforce.departments": workforceCatalogResource("departments", "workforce-departments"),
+  "workforce.designations": workforceCatalogResource("designations", "workforce-designations"),
+  "workforce.locations": workforceCatalogResource("locations", "workforce-locations"),
+  "workforce.units": workforceCatalogResource("units", "workforce-units"),
+  "workforce.templates": workforceCatalogResource("templates", "workforce-templates"),
+  "workforce.fields": workforceCatalogResource("fields", "workforce-fields"),
+  "workforce.template-fields": workforceCatalogResource("template-fields", "workforce-templates"),
+  "workforce.activities": workforceCatalogResource("activities", "workforce-activities"),
+  "workforce.type-activities": workforceCatalogResource("type-activities", "employee-type-rules"),
+  "workforce.performance-templates": workforceCatalogResource("performance-templates", "workforce-performance-templates"),
+  "workforce.indicators": workforceCatalogResource("indicators", "workforce-indicators"),
+  "workforce.types": workforceResource("types", "employee-types"),
+  "workforce.employees": workforceResource("employees", "employees"),
+  "workforce.shifts": workforceResource("shifts", "work-reporting"),
+  "workforce.rates": workforceResource("rates", "pay-rules"),
+  "workforce.adjustments": workforceResource("adjustments", "payroll"),
   "stock.reports": {
     moduleKey: "stock-reports",
     parse: parseNoParams,

@@ -1,43 +1,88 @@
+import { randomUUID } from "node:crypto";
+import Link from "next/link";
+import { Building2, Users, Blocks } from "lucide-react";
+import { directory } from "@/lib/platform/businesses";
 import { subscriptions } from "@/lib/platform/subscriptions";
-import { products, productCatalog } from "@/lib/platform/products";
+import { products, productCatalog, productEnabled } from "@/lib/platform/products";
 import { changeModule, logout } from "./actions";
+import { BusinessForm } from "./business-form";
+
+const messages = new Map([
+  ["1", "Module settings saved."], ["create", "Business and first owner created."],
+  ["add", "Owner added."], ["rename", "Business renamed."],
+  ["username", "Username changed. Existing sessions revoked."],
+  ["password", "Password reset. Existing sessions revoked."],
+]);
+const card = "rounded-2xl border border-[var(--md-outline-variant)] bg-[var(--md-surface-container)] p-5";
+const heading = "flex items-center gap-2 text-lg font-semibold";
 
 export default async function Platform({ searchParams }: { searchParams: Promise<{ workspace?: string; saved?: string }> }) {
-  const workspaces = await subscriptions();
   const query = await searchParams;
-  const workspace = workspaces.find(row => row.slug === query.workspace);
-  return <main className="mx-auto max-w-3xl space-y-6 px-5 py-10">
-    <header className="flex items-center justify-between">
-      <p className="font-bold tracking-wide">BLM CLOUD · SOFTWARE OWNER</p>
-      <form action={logout}><button className="rounded-lg border px-4 py-2">Sign out</button></form>
+  const { businesses, owners } = await directory(query.workspace);
+  const business = businesses.find(b => b.slug === query.workspace);
+  const grants = business && (await subscriptions()).find(row => row.slug === business.slug);
+  const message = messages.get(query.saved ?? "");
+  return <main key={randomUUID()} className="mx-auto max-w-6xl space-y-7 px-5 py-8">
+    <header className="flex items-center justify-between gap-3">
+      <p className="text-xs font-bold tracking-widest text-[var(--md-primary)]">BLM CLOUD · SOFTWARE OWNER</p>
+      <form action={logout}><button className="rounded-lg border px-4 py-2 text-sm">Sign out</button></form>
     </header>
-    <h1 className="text-3xl font-semibold">Business modules</h1>
-    <form className="flex flex-wrap items-end gap-3">
-      <label className="grow">Workspace
-        <select name="workspace" required defaultValue={workspace?.slug ?? ""} className="mt-2 block w-full rounded-lg border bg-transparent p-3">
-          <option disabled value="">Choose a business</option>
-          {workspaces.map(row => <option key={row.slug} value={row.slug}>{row.slug}{row.active ? "" : " (suspended)"}</option>)}
-        </select>
-      </label>
-      <button className="rounded-lg border px-5 py-3 font-semibold">Open</button>
-    </form>
-    {workspace && <section className="space-y-4">
-      <h2 className="break-all text-xl font-semibold">{workspace.slug}</h2>
-      <p>Changes apply to all owners and staff. Enabling a module preserves individual permissions.</p>
-      {query.saved && <p role="status">Module settings saved.</p>}
-      {products.map(key => {
-        const enabled = workspace.modules.includes(key);
-        return <form key={key} action={changeModule} className="flex items-center justify-between gap-3 rounded-xl border p-4">
-          <input type="hidden" name="workspace" value={workspace.slug}/>
-          <input type="hidden" name="product" value={key}/>
-          <div><h3 className="font-semibold">{productCatalog[key].name} · {enabled ? "Enabled" : "Disabled"}</h3>
-            <p className="mt-1 text-sm opacity-80">{productCatalog[key].detail}</p></div>
-          <button disabled={!workspace.active} name="action" value={enabled ? "disable" : "enable"}
-            className={`rounded-lg px-4 py-2 font-medium disabled:opacity-40 ${enabled ? "border border-red-500 text-red-600" : "bg-green-800 text-white"}`}>
-            {enabled ? "Disable" : "Enable"}
-          </button>
-        </form>;
-      })}
-    </section>}
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <h1 className="text-3xl font-semibold">Businesses</h1>
+      <BusinessForm action="create"/>
+    </div>
+    <div className="grid items-start gap-6 md:grid-cols-[16rem_minmax(0,1fr)]">
+      <nav aria-label="Businesses" className="max-h-72 space-y-1 overflow-auto md:max-h-[70vh]">
+        {businesses.map(row => <Link key={row.slug} href={{pathname:"/platform",query:{workspace:row.slug}}}
+          aria-current={row.slug === business?.slug ? "page" : undefined}
+          className="block rounded-xl p-3 break-words hover:bg-[var(--md-surface-container-high)] aria-[current=page]:bg-[var(--md-primary-container)] aria-[current=page]:text-[var(--md-on-primary-container)]">
+          <span className="font-semibold">{row.name}</span>
+          <span className="mt-1 block text-xs opacity-80">{row.slug}{row.active ? "" : " · Suspended"}</span>
+        </Link>)}
+      </nav>
+      {business && grants ? <div key={business.slug} className="min-w-0 space-y-5">
+        {message && <p role="status" className="rounded-xl bg-[var(--md-primary-container)] p-3 text-[var(--md-on-primary-container)]">{message}</p>}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0 break-words"><h2 className="text-2xl font-semibold">{business.name}</h2>
+            <p className="mt-1 text-sm opacity-80">{business.slug}</p></div>
+          {business.active && <BusinessForm action="rename" workspace={business.slug} business={business.name}/>}
+        </div>
+        {(!business.active || business.restricted) && <p className={card}>{!business.active ? "Business suspended." : "Sign-in is blocked until MFA and device approval are supported."}</p>}
+        <section className={card}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className={heading}><Users size={19}/>Business owners</h2>
+            {business.active && <BusinessForm action="add" workspace={business.slug} business={business.name}/>}
+          </div>
+          {!owners.length && <p className="mt-4 text-sm">No owners assigned.</p>}
+          {owners.map(owner => <div key={owner.id} className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--md-outline-variant)] pt-4">
+            <div className="min-w-0 break-words"><h3 className="font-semibold">{owner.name}{owner.active ? "" : " · Inactive"}</h3>
+              <p className="text-sm">{owner.username || "No username"} · {owner.email}</p></div>
+            {business.active && owner.active && <div className="flex flex-wrap gap-2">
+              {(["username","password"] as const).map(action => <BusinessForm key={action} action={action} owner={owner} workspace={business.slug} business={business.name}/>)}
+            </div>}
+          </div>)}
+        </section>
+        <section className={card}>
+          <h2 className={heading}><Blocks size={19}/>Business modules</h2>
+          <p className="mt-2 text-sm opacity-80">Changes apply to everyone in this business. Individual permissions are preserved.</p>
+          {products.map(key => {
+            const granted = grants.modules.includes(key);
+            const enabled = productEnabled(grants.modules, key);
+            const status = enabled ? "Enabled" : granted ? "Waiting for Workforce Management" : "Disabled";
+            return <form key={key} action={changeModule} className="mt-4 flex items-center justify-between gap-3 border-t border-[var(--md-outline-variant)] pt-4">
+              <input type="hidden" name="workspace" value={business.slug}/>
+              <input type="hidden" name="product" value={key}/>
+              <div><h3 className="font-semibold">{productCatalog[key].name} <span className={enabled ? "text-sm text-[var(--md-primary)]" : "text-sm opacity-60"}>· {status}</span></h3>
+                <p className="mt-1 text-sm opacity-80">{productCatalog[key].detail}</p></div>
+              <button disabled={!business.active} name="action" value={granted ? "disable" : "enable"}
+                className="rounded-lg border px-4 py-2 text-sm font-medium disabled:opacity-40">
+                {granted ? "Disable" : "Enable"}
+              </button>
+            </form>;
+          })}
+        </section>
+      </div> : <section className={card}><h2 className={heading}><Building2 size={20}/>{businesses.length ? "Select a business" : "Create your first business"}</h2>
+        <p className="mt-2 text-sm">Manage owner sign-in details and the modules available to each business.</p></section>}
+    </div>
   </main>;
 }

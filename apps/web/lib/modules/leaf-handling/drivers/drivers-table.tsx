@@ -3,16 +3,13 @@
 import { EntityList, type EntityListColumn } from "@/components/entity-list";
 import type { ListDefinition } from "@/components/list-controls";
 import type { DriverListRow } from "@/lib/list-resources";
-import { LovCombobox } from "@/components/lov-combobox";
 import { createDriver, setSelectedDriversActive, updateDriver } from "./actions";
 
 export type DriverRow = DriverListRow;
 
-const input = "w-full rounded-md border border-stone-300 bg-white px-2 py-1.5 text-sm text-stone-900 focus:border-green-600 focus:outline-none dark:border-stone-600 dark:bg-stone-800 dark:text-stone-100";
-const cellInput = "w-full min-w-24 rounded border border-stone-300 bg-white px-2 py-1 text-sm dark:border-stone-600 dark:bg-stone-900";
-
 const COLUMNS: EntityListColumn<DriverRow>[] = [
   {
+    input: ({ row }) => ({ required: !row, placeholder: "Select driver account" }),
     key: "userId", label: "User ID", accessor: (row) => row.userLabel ?? "Unlinked",
     sortable: true, filter: "text", lovSource: "users.driver-accounts", lovEdit: true,
     lovName: "user_id", lovValue: (row) => row.userId ?? "",
@@ -34,7 +31,7 @@ const COLUMNS: EntityListColumn<DriverRow>[] = [
     filter: "text",
     lov: false,
     render: (row) => row.phone ?? "—",
-    edit: (row, { formId }) => <input form={formId} name="phone" aria-label="Phone" defaultValue={row.phone ?? ""} className={input} />,
+    input: { name: "phone", label: "Phone" },
   },
   {
     key: "nicNumber",
@@ -44,7 +41,7 @@ const COLUMNS: EntityListColumn<DriverRow>[] = [
     filter: "text",
     lov: false,
     render: (row) => row.nicNumber ?? "—",
-    edit: (row, { formId }) => <input form={formId} name="nic_number" aria-label="NIC number" defaultValue={row.nicNumber ?? ""} className={input} />,
+    input: { name: "nic_number", label: "NIC number" },
   },
   {
     key: "licenceNo",
@@ -54,7 +51,7 @@ const COLUMNS: EntityListColumn<DriverRow>[] = [
     filter: "text",
     lov: false,
     render: (row) => row.licenceNo ?? "—",
-    edit: (row, { formId }) => <input form={formId} name="licence_no" aria-label="Licence number" defaultValue={row.licenceNo ?? ""} className={input} />,
+    input: { name: "licence_no", label: "Licence number" },
   },
   {
     key: "active",
@@ -90,16 +87,7 @@ export function DriversTable({ rows }: { rows: DriverRow[] }) {
         action: createDriver,
         label: "New driver",
         disabledReason: "Finish the current driver change first.",
-        renderRow: ({ formId }) => (
-          <>
-            <td className="px-4 py-3"><LovCombobox formId={formId} name="user_id" source="users.driver-accounts" ariaLabel="User ID" required /></td>
-            <td className="px-4 py-3"><span className="text-stone-500">From selected user</span></td>
-            <td className="px-4 py-3"><input form={formId} name="phone" aria-label="Phone" className={cellInput} /></td>
-            <td className="px-4 py-3"><input form={formId} name="nic_number" aria-label="NIC number" className={cellInput} /></td>
-            <td className="px-4 py-3"><input form={formId} name="licence_no" aria-label="Licence number" className={cellInput} /></td>
-            <td className="px-4 py-3" />
-          </>
-        ),
+        inline: true,
       }}
       createPlacement="toolbar"
       edit={{ action: (row, formData) => updateDriver(row.id, formData) }}

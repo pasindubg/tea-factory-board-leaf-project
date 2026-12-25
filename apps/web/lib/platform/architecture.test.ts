@@ -10,8 +10,24 @@ import { workspaceAllows } from "./workspace-policy";
 import { mobileProducts, products } from "./products";
 import { searchAllowed } from "./search";
 import { assertStorageAccess, withTenantDataScope } from "./tenant-data";
+import { assertProduct, tableProducts } from "./resources";
 
 const workspace = { factoryId: "one", slug: "one", modules: products };
+
+it("enforces the payroll dependency on pages, data and saved searches", () => {
+  const payrollOnly = { ...workspace, modules: ["payroll"] as const };
+  const both = { ...workspace, modules: ["employees", "payroll"] as const };
+  for (const key of ["payroll", "pay-rules"]) {
+    expect(workspaceAllows(payrollOnly, key)).toBe(false);
+    expect(workspaceAllows(both, key)).toBe(true);
+  }
+  for (const table of ["payroll_rates", "payroll_adjustments"]) {
+    expect(() => assertProduct(payrollOnly.modules, tableProducts, table)).toThrow();
+    expect(() => assertProduct(both.modules, tableProducts, table)).not.toThrow();
+  }
+  expect(searchAllowed(payrollOnly, "workforce.monthly")).toBe(false);
+  expect(searchAllowed(both, "workforce.monthly")).toBe(true);
+});
 
 it("requires every list, search scope and mobile operation to declare a product", () => {
   for (const key of LIST_RESOURCE_KEYS) {
@@ -52,7 +68,7 @@ it("keeps database clients and operator internals out of business pages and acti
   const violations: string[] = [];
   for (const dir of ["app/dashboard", "lib/modules"]) {
     inspectSources(dir, (path, code) => {
-      if (/(?:from\s*|import\s*\(\s*|require\s*\(\s*)["'](?:postgres|@neondatabase\/serverless|@supabase\/supabase-js|.*\/(?:neon\/(?:server|owner-db|data-client)|db\/session|supabase\/(?:server|admin)|platform\/(?:subscriptions|session)))["']/.test(code)
+      if (/(?:from\s*|import\s*\(\s*|require\s*\(\s*)["'](?:postgres|@neondatabase\/serverless|@supabase\/supabase-js|.*\/(?:neon\/(?:server|owner-db|data-client)|db\/session|supabase\/(?:server|admin)|platform\/(?:subscriptions|session|businesses)))["']/.test(code)
         || /process\.env\.(?:NEON_DATABASE_URL|DATABASE_URL)/.test(code)) violations.push(path);
     });
   }

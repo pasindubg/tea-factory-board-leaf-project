@@ -25,7 +25,7 @@ const secondaryButton = "min-h-10 rounded-full border border-stone-300 px-4 text
 function columns(currentUserId: string, roles: AccessRoleListRow[]): EntityListColumn<UserAccountListRow>[] {
   return [
     {
-      key: "name",
+      key: "name", input: { required: true },
       label: "Name",
       accessor: (row) => row.name,
       sortable: true,
@@ -34,9 +34,9 @@ function columns(currentUserId: string, roles: AccessRoleListRow[]): EntityListC
       cellClassName: "font-medium text-stone-900 dark:text-stone-100",
       render: (row) => <>{row.name}{row.id === currentUserId && <span className="ml-2 text-xs font-normal text-stone-400">(you)</span>}</>,
     },
-    { key: "email", label: "Email", accessor: (row) => row.email, sortable: true, filter: "text", lov: false, cellClassName: "text-stone-600 dark:text-stone-400" },
+    { key: "email", minWidth: 240, input: { type: "email", required: true }, label: "Email", accessor: (row) => row.email, sortable: true, filter: "text", lov: false, cellClassName: "text-stone-600 dark:text-stone-400" },
     {
-      key: "username",
+      key: "username", input: { required: true, autoComplete: "off" },
       label: "Username",
       accessor: (row) => row.username,
       sortable: true,
@@ -47,6 +47,13 @@ function columns(currentUserId: string, roles: AccessRoleListRow[]): EntityListC
     },
     {
       key: "role",
+      minWidth: 255,
+      input: { name: "access_role_id", required: true, choices: [
+        { value: "", label: "Select role" },
+        ...roles.filter(role => role.active).map(role => ({
+          value: role.id, label: `${role.name} — ${ROLE_LABELS[role.baseRole as keyof typeof ROLE_LABELS] ?? role.baseRole} base`,
+        })),
+      ] },
       label: "Role",
       accessor: (row) => row.role,
       sortable: true,
@@ -58,6 +65,11 @@ function columns(currentUserId: string, roles: AccessRoleListRow[]): EntityListC
         </span>
       ),
     },
+    {
+      key: "password", label: "Password", createOnly: true, minWidth: 210,
+      input: { type: "password", required: true, autoComplete: "new-password" },
+    },
+    { key: "phone", label: "Phone", createOnly: true, input: { type: "tel" } },
     {
       key: "active",
       label: "Status",
@@ -104,32 +116,8 @@ export function UsersTable({
       create={{
         action: createUser,
         label: "New user",
-        panelTitle: "Add user",
+        inline: true,
         disabledReason: "Finish the current user change first.",
-        render: ({ action, close }) => (
-          <form action={action} className="grid gap-4">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <Field label="Name *"><input name="name" required className={inputClass} /></Field>
-              <Field label="Email *"><input name="email" type="email" required className={inputClass} /></Field>
-              <Field label="Phone"><input name="phone" inputMode="tel" className={inputClass} /></Field>
-              <Field label="Role *">
-                <select name="access_role_id" required defaultValue="" className={inputClass}>
-                  <option value="" disabled>Select role</option>
-                  {roles.filter((role) => role.active).map((role) => (
-                    <option key={role.id} value={role.id}>{role.name} — {ROLE_LABELS[role.baseRole as keyof typeof ROLE_LABELS] ?? role.baseRole} base</option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="Username"><input name="username" required autoComplete="off" placeholder="e.g. john.silva" className={inputClass} /></Field>
-              <Field label="Password"><input name="password" required type="password" autoComplete="new-password" className={inputClass} /></Field>
-            </div>
-            <p className="text-xs text-stone-500 dark:text-stone-400">Every account requires a username and password.</p>
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={close} className={secondaryButton}>Cancel</button>
-              <SubmitButton pendingText="Adding…" className="min-h-10 rounded-full bg-green-700 px-5 text-sm font-semibold text-white hover:bg-green-800 dark:bg-green-500 dark:text-green-950">Add user</SubmitButton>
-            </div>
-          </form>
-        ),
       }}
       commands={[
         {

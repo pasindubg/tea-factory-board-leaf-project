@@ -1,4 +1,5 @@
 import type { Workspace } from "./workspace-policy";
+import { productEnabled } from "./products";
 
 const searchProducts: Record<string, "core" | Workspace["modules"][number]> = {
   "users.accounts": "core",
@@ -23,6 +24,30 @@ const searchProducts: Record<string, "core" | Workspace["modules"][number]> = {
   "payments.base-rates": "leaf-handling",
   "payments.statements": "leaf-handling",
   "leaf.weighings": "leaf-handling",
+  "workforce.employment-types": "employees",
+  "workforce.departments": "employees",
+  "workforce.designations": "employees",
+  "workforce.locations": "employees",
+  "workforce.units": "employees",
+  "workforce.templates": "employees",
+  "workforce.fields": "employees",
+  "workforce.template-fields": "employees",
+  "workforce.activities": "employees",
+  "workforce.type-activities": "employees",
+  "workforce.performance-templates": "employees",
+  "workforce.indicators": "employees",
+  "workforce.performance": "employees",
+  "workforce.types": "employees",
+  "workforce.employees": "employees",
+  "workforce.shifts": "employees",
+  "workforce.rates": "payroll",
+  "workforce.adjustments": "payroll",
+  "workforce.attendance": "employees",
+  "workforce.tea": "employees",
+  "workforce.rubber": "employees",
+  "workforce.monthly": "payroll",
+  "workforce.daily": "payroll",
+  "workforce.categories": "payroll",
   "stock.reports": "production",
   "acknowledgement-reconciliation": "auction",
   "auction-by-sale": "auction",
@@ -66,6 +91,5 @@ export function searchAllowed(workspace: Workspace | undefined, scope: string) {
   if (!workspace) return false;
   if (/^(acknowledgement-candidates|bank-settlement-candidates|reconciliation-doctypes|dispatch-bag-preview)-[a-fA-F0-9-]{36}$/.test(scope)) return workspace.modules.includes("auction");
   if (!Object.hasOwn(searchProducts, scope)) return false;
-  const product = searchProducts[scope];
-  return product === "core" || workspace.modules.includes(product);
+  return productEnabled(workspace.modules, searchProducts[scope]);
 }

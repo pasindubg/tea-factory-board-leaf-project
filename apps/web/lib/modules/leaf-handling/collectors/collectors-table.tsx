@@ -7,9 +7,6 @@ import { createCollector, setSelectedCollectorsActive, updateCollector } from ".
 
 export type CollectorRow = CollectorListRow;
 
-const input = "w-full rounded-md border border-stone-300 bg-white px-2 py-1.5 text-sm text-stone-900 focus:border-green-600 focus:outline-none dark:border-stone-600 dark:bg-stone-800 dark:text-stone-100";
-const cellInput = "w-full min-w-24 rounded border border-stone-300 bg-white px-2 py-1 text-sm dark:border-stone-600 dark:bg-stone-900";
-
 const COLUMNS: EntityListColumn<CollectorRow>[] = [
   {
     key: "name",
@@ -19,7 +16,7 @@ const COLUMNS: EntityListColumn<CollectorRow>[] = [
     filter: "text",
     lov: false,
     cellClassName: "font-medium",
-    edit: (row, { formId }) => <input form={formId} name="name" aria-label="Collector name" required defaultValue={row.name} className={input} />,
+    input: { name: "name", label: "Collector name", required: true },
   },
   {
     key: "area",
@@ -28,7 +25,7 @@ const COLUMNS: EntityListColumn<CollectorRow>[] = [
     sortable: true,
     filter: "select",
     render: (row) => row.area ?? "—",
-    edit: (row, { formId }) => <input form={formId} name="area" aria-label="Area" defaultValue={row.area ?? ""} className={input} />,
+    input: { name: "area", label: "Area" },
   },
   {
     key: "phone",
@@ -38,7 +35,7 @@ const COLUMNS: EntityListColumn<CollectorRow>[] = [
     filter: "text",
     lov: false,
     render: (row) => row.phone ?? "—",
-    edit: (row, { formId }) => <input form={formId} name="phone" aria-label="Phone" defaultValue={row.phone ?? ""} className={input} />,
+    input: { name: "phone", label: "Phone" },
   },
   {
     key: "nicNumber",
@@ -48,7 +45,7 @@ const COLUMNS: EntityListColumn<CollectorRow>[] = [
     filter: "text",
     lov: false,
     render: (row) => row.nicNumber ?? "—",
-    edit: (row, { formId }) => <input form={formId} name="nic_number" aria-label="NIC number" defaultValue={row.nicNumber ?? ""} className={input} />,
+    input: { name: "nic_number", label: "NIC number" },
   },
   {
     key: "active",
@@ -84,15 +81,7 @@ export function CollectorsTable({ rows }: { rows: CollectorRow[] }) {
         action: createCollector,
         label: "New collector",
         disabledReason: "Finish the current collector change first.",
-        renderRow: ({ formId }) => (
-          <>
-            <td className="px-4 py-3"><input form={formId} name="name" required aria-label="Collector name" className={cellInput} /></td>
-            <td className="px-4 py-3"><input form={formId} name="area" aria-label="Area" className={cellInput} /></td>
-            <td className="px-4 py-3"><input form={formId} name="phone" aria-label="Phone" className={cellInput} /></td>
-            <td className="px-4 py-3"><input form={formId} name="nic_number" aria-label="NIC number" className={cellInput} /></td>
-            <td className="px-4 py-3" />
-          </>
-        ),
+        inline: true,
       }}
       createPlacement="toolbar"
       edit={{
