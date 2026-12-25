@@ -27,6 +27,11 @@ type Profile = { workspace?: Workspace; role: string; access_role_id: string | n
  * the sidebar had correctly hidden.
  */
 export async function visibleModules(supabase: Supabase, profile: Profile): Promise<ModuleDef[]> {
+  const enabled = MODULES.filter(mod =>
+    mod.visibleInNavigation !== false && workspaceAllows(profile.workspace, mod.key),
+  );
+  if (profile.role === "owner") return enabled;
+
   const [{ data: overrides, error: overrideError }, { data: pagePermissions, error: permissionError }] = await Promise.all([
     supabase.from("module_permissions").select("module_key, allowed_roles"),
     profile.access_role_id
@@ -42,10 +47,7 @@ export async function visibleModules(supabase: Supabase, profile: Profile): Prom
     (pagePermissions ?? []).map((row) => [row.page_key as string, Boolean(row.can_view)]),
   );
 
-  return MODULES.filter((mod) => {
-    if (!workspaceAllows(profile.workspace, mod.key)) return false;
-    if (mod.visibleInNavigation === false) return false;
-    if (profile.role === "owner") return true;
+  return enabled.filter((mod) => {
     if (!mod.roles.includes(profile.role as Role)) return false;
     if (profile.web_pages != null) {
       if (!profile.web_pages.includes(mod.key)) return false;

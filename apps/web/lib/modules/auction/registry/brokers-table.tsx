@@ -2,12 +2,9 @@
 
 import { EntityList, type EntityListColumn } from "@/components/entity-list";
 import type { ListDefinition } from "@/components/list-controls";
-import { SubmitButton } from "@/components/submit-button";
 import { createBroker, deleteBroker, updateBroker } from "@/lib/modules/auction/actions";
 
 export type BrokerRow = { id: string; name: string; vat_no: string | null; address: string | null };
-
-const input = "w-full rounded border border-stone-300 px-2 py-1 text-xs dark:border-stone-600 dark:bg-stone-800";
 
 const COLUMNS: EntityListColumn<BrokerRow>[] = [
   {
@@ -17,7 +14,7 @@ const COLUMNS: EntityListColumn<BrokerRow>[] = [
     sortable: true,
     filter: "text",
     cellClassName: "font-medium",
-    edit: (row, { formId }) => <input form={formId} name="name" required defaultValue={row.name} className={input} />,
+    input: { required: true },
   },
   {
     key: "vat_no",
@@ -26,7 +23,7 @@ const COLUMNS: EntityListColumn<BrokerRow>[] = [
     sortable: true,
     filter: "text",
     render: (row) => row.vat_no ?? "—",
-    edit: (row, { formId }) => <input form={formId} name="vat_no" defaultValue={row.vat_no ?? ""} className={input} />,
+    input: {},
   },
   {
     key: "address",
@@ -35,7 +32,7 @@ const COLUMNS: EntityListColumn<BrokerRow>[] = [
     sortable: true,
     filter: "text",
     render: (row) => row.address ?? "—",
-    edit: (row, { formId }) => <input form={formId} name="address" defaultValue={row.address ?? ""} className={input} />,
+    input: {},
   },
 ];
 
@@ -61,18 +58,8 @@ export function BrokersTable({ rows, isOwner }: { rows: BrokerRow[]; isOwner: bo
       create={{
         action: createBroker,
         label: "New broker",
-        panelTitle: "Add broker",
+        inline: true,
         disabledReason: isOwner ? "Finish the current broker change first." : "Only the owner can add brokers.",
-        render: ({ action }) => (
-          <form action={action} className="grid gap-3 sm:grid-cols-3">
-            <input name="name" required placeholder="BPML Produce Marketing" className={input} />
-            <input name="vat_no" placeholder="VAT no." className={input} />
-            <div className="flex gap-2">
-              <input name="address" placeholder="Address" className={input} />
-              <SubmitButton pendingText="Adding…" className="shrink-0 rounded-full bg-green-700 px-4 text-sm font-semibold text-white">Add</SubmitButton>
-            </div>
-          </form>
-        ),
       }}
       edit={{
         canEdit: isOwner,

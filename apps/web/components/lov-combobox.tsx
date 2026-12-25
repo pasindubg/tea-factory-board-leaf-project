@@ -86,7 +86,8 @@ export function LovCombobox({
   // Mirrors what is currently on screen so the scroll handler can request the
   // next page without re-subscribing every time the options change.
   const loadedRef = useRef({ count: 0, hasMore: false, loading: false, query: "" });
-  loadedRef.current = { count: options.length, hasMore, loading: loading || loadingMore, query: text.trim() };
+  const query = value ? "" : text.trim();
+  loadedRef.current = { count: options.length, hasMore, loading: loading || loadingMore, query };
 
   // `defaultValue`/`defaultLabel` seed this control, but its owner can change
   // them AFTER mount — a list search panel restores its saved criteria from a
@@ -111,9 +112,16 @@ export function LovCombobox({
     const popover = popoverRef.current;
     if (!input || !popover) return;
     const rect = input.getBoundingClientRect();
-    popover.style.left = `${rect.left}px`;
-    popover.style.top = `${rect.bottom + 4}px`;
-    popover.style.minWidth = `${Math.max(rect.width, 240)}px`;
+    const margin = 8;
+    const width = Math.min(window.innerWidth - margin * 2, Math.max(rect.width, 260));
+    const below = window.innerHeight - rect.bottom - margin - 4;
+    const above = rect.top - margin - 4;
+    const flip = below < 220 && above > below;
+    popover.style.width = `${width}px`;
+    popover.style.left = `${Math.max(margin, Math.min(rect.left, window.innerWidth - width - margin))}px`;
+    popover.style.maxHeight = `${Math.min(256, Math.max(0, flip ? above : below))}px`;
+    popover.style.top = flip ? "auto" : `${rect.bottom + 4}px`;
+    popover.style.bottom = flip ? `${window.innerHeight - rect.top + 4}px` : "auto";
   }, []);
 
   // Open/closed is also tracked in a ref because it changes synchronously:
@@ -153,7 +161,11 @@ export function LovCombobox({
     if (!source) return;
     const append = offset > 0;
     const generation = ++requestGeneration.current;
-    if (append) setLoadingMore(true); else setLoading(true);
+    if (append) setLoadingMore(true);
+    else {
+      setLoadingMore(false);
+      setLoading(true);
+    }
     try {
       const result = await fetchLovOptions(source, query, offset);
       if (generation !== requestGeneration.current) return;
@@ -194,18 +206,34 @@ export function LovCombobox({
     // Focusing first means the keyboard lands in the field the arrow belongs
     // to; its onFocus may already open the list, and openList then no-ops.
     inputRef.current?.focus();
-    openList(text.trim());
+    openList(query);
   }
 
-  // Debounce typing so a query runs per pause, not per keystroke.
+  // An auto popover opened on focus can be dismissed by the pointer-up
+  // of that same click. Treat the field, arrow and menu as one focus area.
   useEffect(() => {
     if (!open) return;
-    const timer = window.setTimeout(() => { void runQuery(text.trim()); }, 250);
-    return () => window.clearTimeout(timer);
-    // `open` intentionally excluded: opening already runs its own immediate
-    // query, and including it would fire a second one on every open.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text, runQuery]);
+    function outside(event: Event) {
+      const target = event.target;
+      if (target instanceof Node && !inputRef.current?.parentElement?.contains(target)
+          && !popoverRef.current?.contains(target)) closeList();
+    }
+    document.addEventListener("pointerdown", outside, true);
+    document.addEventListener("focusin", outside, true);
+    return () => {
+      document.removeEventListener("pointerdown", outside, true);
+      document.removeEventListener("focusin", outside, true);
+    };
+  }, [open, closeList]);
+
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), [open]);
+
+  useEffect(() => {
+    if (open && activeIndex >= 0) {
+      popoverRef.current?.querySelectorAll('[role="option"]')[activeIndex]?.scrollIntoView({ block: "nearest" });
+    }
+  }, [open, activeIndex]);
 
   // Keep the panel under its input while the page moves beneath it.
   useEffect(() => {
@@ -238,7 +266,7 @@ export function LovCombobox({
   function onKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      if (!open) { openList(text.trim()); return; }
+      if (!open) { openList(query); return; }
       setActiveIndex((current) => (options.length === 0 ? -1 : (current + 1) % options.length));
       return;
     }
@@ -257,6 +285,7 @@ export function LovCombobox({
     }
     if (event.key === "Escape" && open) {
       event.preventDefault();
+      event.stopPropagation();
       closeList();
       return;
     }
@@ -273,7 +302,7 @@ export function LovCombobox({
         empty value or refusing to submit at all. See the file header.
       */}
       {name && <input type="hidden" name={name} form={formId} value={value || text.trim()} readOnly />}
-      <span className="relative block w-full">
+      <span className="relative block w-full min-w-0">
         <input
           ref={inputRef}
           form={formId}
@@ -281,6 +310,7 @@ export function LovCombobox({
           role="combobox"
           aria-expanded={open}
           aria-controls={popoverId}
+          aria-activedescendant={open && activeIndex >= 0 ? `${popoverId}-${activeIndex}` : undefined}
           aria-autocomplete="list"
           aria-label={ariaLabel}
           autoComplete="off"
@@ -294,12 +324,21 @@ export function LovCombobox({
             if (value) { setValue(""); onSelect?.(null); }
             setActiveIndex(-1);
             // Typing always reveals the list, even if it was dismissed with Esc.
-            openList(event.target.value.trim());
+            const next = event.target.value.trim();
+            window.clearTimeout(timer.current);
+            if (!openRef.current) openList(next);
+            else if (staticOptions) void runQuery(next);
+            else {
+              requestGeneration.current += 1;
+              setOptions([]);
+              setLoading(true);
+              timer.current = window.setTimeout(() => { void runQuery(next); }, 250);
+            }
           }}
-          onFocus={() => openList(text.trim())}
+          onFocus={() => openList(query)}
+          onClick={() => openList(query)}
           onKeyDown={onKeyDown}
-          // pr-7 reserves the arrow's column so long values never run under it.
-          className={`${className} pr-7`}
+          className={`block w-full min-w-0 rounded-lg border border-[var(--md-outline-variant)] px-2 py-1 text-sm ${className} pr-8!`}
         />
         <button
           type="button"
@@ -309,7 +348,9 @@ export function LovCombobox({
           onClick={toggleList}
           disabled={disabled}
           tabIndex={-1}
-          aria-hidden="true"
+          aria-label={`Toggle ${ariaLabel ?? "options"}`}
+          aria-expanded={open}
+          aria-controls={popoverId}
           className="absolute inset-y-0 right-0 flex w-7 items-center justify-center text-stone-400 hover:text-stone-600 disabled:opacity-40 dark:text-stone-500 dark:hover:text-stone-300"
         >
           <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`}>
@@ -320,19 +361,11 @@ export function LovCombobox({
       <div
         ref={popoverRef}
         id={popoverId}
-        popover="auto"
+        popover="manual"
         role="listbox"
+        aria-label={ariaLabel}
         onScroll={onListScroll}
-        onToggle={(event) => {
-          // Light dismiss (outside click / Esc) closes the popover directly,
-          // so mirror that back into state instead of tracking it separately.
-          if ((event as unknown as { newState?: string }).newState === "closed") {
-            openRef.current = false;
-            setOpen(false);
-            setActiveIndex(-1);
-          }
-        }}
-        className="fixed z-[130] m-0 max-h-64 w-max max-w-[min(28rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-stone-200 bg-white p-1 shadow-2xl dark:border-stone-700 dark:bg-stone-900"
+        className="fixed inset-auto z-[130] m-0 overflow-y-auto overscroll-contain rounded-xl border border-stone-200 bg-white p-1 text-left whitespace-normal shadow-2xl dark:border-stone-700 dark:bg-stone-900"
       >
         {loading && options.length === 0 && (
           <p className="px-3 py-2 text-sm text-stone-500 dark:text-stone-400">Searching…</p>
@@ -350,12 +383,14 @@ export function LovCombobox({
         {options.map((option, index) => (
           <button
             key={option.value}
+            id={`${popoverId}-${index}`}
             type="button"
             role="option"
             aria-selected={option.value === value}
-            // The input keeps focus while the list is open, so commit on
-            // mousedown — a click would land after blur has already closed it.
-            onMouseDown={(event) => { event.preventDefault(); choose(option); }}
+            // Keep keyboard focus in the input while selecting by pointer.
+            tabIndex={-1}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => choose(option)}
             onMouseEnter={() => setActiveIndex(index)}
             className={`flex w-full flex-col items-start gap-0.5 rounded-lg px-3 py-2 text-left text-sm ${
               index === activeIndex
@@ -363,7 +398,7 @@ export function LovCombobox({
                 : "text-stone-700 dark:text-stone-200"
             }`}
           >
-            <span className="font-medium">{option.label}</span>
+            <span className="max-w-full font-medium break-words">{option.label}</span>
             {option.description && (
               <span className="text-xs text-stone-500 dark:text-stone-400">{option.description}</span>
             )}

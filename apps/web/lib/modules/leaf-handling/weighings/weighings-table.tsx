@@ -3,7 +3,6 @@
 import { EntityList, type EntityListColumn } from "@/components/entity-list";
 import type { ListDefinition } from "@/components/list-controls";
 import { createWeighing } from "./actions";
-import { WeighingForm } from "./weighing-form";
 import { formatDateTime } from "@/lib/dates";
 
 export type WeighingRow = {
@@ -28,15 +27,48 @@ type CreateOptions = {
   disabledReason?: string;
 };
 
-const COLUMNS: EntityListColumn<WeighingRow>[] = [
-  { key: "collectedAt", label: "Time", accessor: (row) => row.collectedAt, sortable: true, render: (row) => formatDateTime(row.collectedAt) },
-  { key: "supplierName", label: "Customer", accessor: (row) => row.supplierName, sortable: true, filter: "select", render: (row) => <span className="font-medium">{row.supplierName}</span> },
-  { key: "collectorName", label: "Collector", accessor: (row) => row.collectorName, sortable: true, filter: "select" },
-  { key: "weightKg", label: "Weight (kg)", accessor: (row) => row.weightKg, sortable: true, searchInput: "number", cellClassName: "text-right tabular-nums", render: (row) => row.weightKg.toFixed(2) },
-  { key: "notes", label: "Notes", accessor: (row) => row.notes ?? null, sortable: true, filter: "text", lov: false, cellClassName: "text-stone-500 dark:text-stone-400", render: (row) => row.notes ?? "" },
-];
+function localDatetimeValue() {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
 
-const LIST = { columns: COLUMNS, selectionMode: "single", add: true } satisfies ListDefinition<WeighingRow>;
+function definition(options: CreateOptions) {
+  const transport: EntityListColumn<WeighingRow> = {
+    key: "transport_applies", label: "Deduct transport", createOnly: true, minWidth: 210,
+    input: ({ changes }) => {
+      const cost = options.transportPerKg * Number(changes.weightKg);
+      return { type: "checkbox", checkedValue: "1", value: true,
+        hint: `LKR ${options.transportPerKg}/kg${cost > 0 ? " = LKR " + cost.toFixed(2) : ""}` };
+    },
+  };
+  const water: EntityListColumn<WeighingRow> = {
+    key: "water_penalty", label: "Wet leaf penalty", createOnly: true, minWidth: 190,
+    input: { type: "checkbox", checkedValue: "1", hint: options.waterPenaltyLabel ?? undefined },
+  };
+  const tier: EntityListColumn<WeighingRow> = {
+    key: "tier_id", label: "Quality tier", createOnly: true, minWidth: 245,
+    input: ({ changes }) => ({
+      resetKey: changes.supplierName ?? "", value: options.assignments.get(changes.supplierName ?? "") ?? "",
+      choices: [{ value: "", label: "Standard (no tier)" }, ...options.tiers.map(t => ({ value: t.id, label: t.name }))],
+      hint: "Changes update the customer’s tier from today.",
+    }),
+  };
+  const columns: EntityListColumn<WeighingRow>[] = [
+    { key: "collectedAt", minWidth: 245, input: () => ({ type: "datetime-local", name: "collected_at", value: localDatetimeValue() }), label: "Time", accessor: (row) => row.collectedAt, sortable: true, render: (row) => formatDateTime(row.collectedAt) },
+    { key: "supplierName", minWidth: 225, input: { name: "supplier_id", required: true, track: true,
+      options: options.suppliers.map(s => ({ value: s.id, label: s.name, description: s.area ?? undefined })),
+    }, label: "Customer", accessor: (row) => row.supplierName, sortable: true, filter: "select", render: (row) => <span className="font-medium">{row.supplierName}</span> },
+    { key: "collectorName", minWidth: 210, input: options.isCollector
+      ? { locked: true, value: options.ownCollectorName }
+      : { name: "collector_id", required: true, options: options.collectors.map(c => ({ value: c.id, label: c.name })) }, label: "Collector", accessor: (row) => row.collectorName, sortable: true, filter: "select" },
+    { key: "weightKg", input: { type: "number", name: "weight_kg", min: 0.01, step: 0.01, required: true, track: true }, label: "Weight (kg)", accessor: (row) => row.weightKg, sortable: true, searchInput: "number", cellClassName: "text-right tabular-nums", render: (row) => row.weightKg.toFixed(2) },
+    { key: "notes", input: {}, label: "Notes", accessor: (row) => row.notes ?? null, sortable: true, filter: "text", lov: false, cellClassName: "text-stone-500 dark:text-stone-400", render: (row) => row.notes ?? "" },
+    ...(options.transportPerKg > 0 ? [transport] : []),
+    ...(options.waterPenaltyLabel ? [water] : []),
+    ...(options.tiers.length ? [tier] : []),
+  ];
+  return { columns, selectionMode: "single", add: true } satisfies ListDefinition<WeighingRow>;
+}
 
 export function WeighingsTable({
   rows: initialRows,
@@ -51,7 +83,7 @@ export function WeighingsTable({
     <EntityList
       resource={{ key: "leaf.weighings", params: resourceParams }}
       initialRows={initialRows}
-      definition={LIST}
+      definition={definition(createOptions)}
       getId={(row) => row.id}
       rowLabel={(row) => `${row.supplierName} weighing`}
       title="Weighings"
@@ -61,9 +93,8 @@ export function WeighingsTable({
       create={{
         action: createWeighing,
         label: "Record weighing",
-        panelTitle: "Record weighing",
+        inline: true,
         disabledReason: createOptions.disabledReason ?? "Finish recording the current weighing first.",
-        render: ({ action, close }) => <WeighingForm {...createOptions} action={action} onCancel={close} />,
       }}
       beforeTable={(rows) => <WeighingTotal rows={rows} />}
     />

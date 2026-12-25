@@ -5,10 +5,19 @@ export const productCatalog = {
   "leaf-handling": { name: "Leaf handling", detail: "Intake, suppliers, payments and field operations" },
   auction: { name: "Auction", detail: "Sales, invoices, dispatches and settlements" },
   production: { name: "Production", detail: "Stock recording and reports" },
+  "employees": { name: "Workforce Management", detail: "Employee records, configurable activities, time reporting and performance" },
+  payroll: { name: "Payroll Management", detail: "Requires Workforce Management. Rates, overtime, adjustments and statements" },
   accounts: { name: "Accounts", detail: "Reserved for future accounting features" },
 } satisfies Record<Entitlement, { name: string; detail: string }>;
 
 export const products = Object.keys(productCatalog) as Entitlement[];
+
+// Core is available to verified workspace members. It is never a purchasable grant.
+export function productEnabled(modules: readonly Entitlement[], product: Entitlement | "core") {
+  if (product === "core") return true;
+  return modules.includes(product) && (product !== "payroll" || modules.includes("employees"));
+}
+
 export const mobileProducts = {
   handovers: "leaf-handling", registration: "leaf-handling", requests: "leaf-handling",
   messages: "leaf-handling", intake: "leaf-handling", stock: "production",

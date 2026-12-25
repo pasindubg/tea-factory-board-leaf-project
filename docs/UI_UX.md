@@ -85,8 +85,8 @@ For ordinary scalar CRUD collections, use `EntityList` from
 `apps/web/components/entity-list.tsx`. It takes the opaque resource identity,
 rows, a `ListDefinition`, permission result, and declarative columns, then
 owns the repeated refresh/search/selection/toolbar/create/delete/table wiring.
-The entity-specific form remains a `create.render` callback; column `edit`
-renderers own ordinary inline editing, `commands` own bulk/domain actions,
+Column `input` definitions drive creation and editing in the table.
+Custom `edit` renderers support specialized controls. `commands` own bulk/domain actions,
 `summary`/`footer` own aggregates, and `tabs` partitions one live entity into
 independent lanes. Ordinary linked-card selectors and side panels use
 `sideList`. All mutations remain typed tenant-scoped server actions. Reserve
@@ -123,9 +123,18 @@ List pages and list sections must use one consistent search pattern.
   the user selects the explicit `Search` action; only then update the visible rows.
 - Creation is owned by `ListSurface`: providing `onCreate` displays its built-in
   icon-only `+` as the leftmost list-toolbar command, while `canCreate` and
-  `createDisabledReason` express the real permission. Open `ListCreatePanel`
-  inside that same list. Do not duplicate New in a page header, row, or a
-  persistent adjacent form.
+  `createDisabledReason` express the real permission. Set `create.inline` and
+  define each editable column's `input` once for both New and Edit. New inserts
+  one row below the headers. Edit changes the selected row in place. Save and
+  Cancel stay in the toolbar. Both actions restore the saved column layout.
+  Use `createOnly` for transient fields such as an initial password. Reserve
+  `renderRow` for coordinated controls such as invoice numbering. Keep command
+  panels for separate tasks such as permission configuration.
+- Use the shared LOV control for reference columns. The accessor supplies
+  the visible label and `lovValue` supplies the stored ID. Set `lovSource` for
+  server lookups or supply row-specific `options`. Use `track` on a field
+  that controls another field and `resetKey` on the dependent control to
+  discard stale values when its parent changes.
 - Do not show instructional selection copy such as “Select rows to manage
   records”. Show the selected count only after the user has selected records.
 - Editable lists use a selection toolbar above the list. Multi-select lists show a

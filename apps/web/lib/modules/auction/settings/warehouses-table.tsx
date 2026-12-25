@@ -2,12 +2,9 @@
 
 import { EntityList, type EntityListColumn } from "@/components/entity-list";
 import type { ListDefinition } from "@/components/list-controls";
-import { SubmitButton } from "@/components/submit-button";
 import { createAuctionWarehouse, updateAuctionWarehouse } from "@/lib/modules/auction/actions";
 
 export type WarehouseTableRow = { id: string; name: string; active: boolean };
-
-const input = "w-full rounded border border-stone-300 px-2 py-1 text-xs dark:border-stone-600 dark:bg-stone-800";
 
 const COLUMNS: EntityListColumn<WarehouseTableRow>[] = [
   {
@@ -16,7 +13,7 @@ const COLUMNS: EntityListColumn<WarehouseTableRow>[] = [
     accessor: (row) => row.name,
     sortable: true,
     filter: "text",
-    edit: (row, { formId }) => <input form={formId} name="name" required defaultValue={row.name} className={input} />,
+    input: { required: true },
   },
   {
     key: "active",
@@ -26,12 +23,7 @@ const COLUMNS: EntityListColumn<WarehouseTableRow>[] = [
     filter: "select",
     filterOptions: [{ value: "Active", label: "Active" }, { value: "Inactive", label: "Inactive" }],
     render: (row) => <StateBadge active={row.active} />,
-    edit: (row, { formId }) => (
-      <label className="inline-flex items-center gap-2 text-xs text-stone-600 dark:text-stone-300">
-        <input form={formId} name="active" type="checkbox" defaultChecked={row.active} className="rounded border-stone-300" />
-        Active
-      </label>
-    ),
+    input: ({ row }) => row ? { type: "checkbox", value: row.active, label: "Active" } : null,
   },
 ];
 
@@ -57,14 +49,8 @@ export function WarehousesTable({ rows, isOwner }: { rows: WarehouseTableRow[]; 
       create={{
         action: createAuctionWarehouse,
         label: "New warehouse",
-        panelTitle: "Add warehouse",
+        inline: true,
         disabledReason: isOwner ? "Finish the current warehouse change first." : "Only the owner can add warehouses.",
-        render: ({ action }) => (
-          <form action={action} className="flex max-w-xl gap-2">
-            <input name="name" required placeholder="Main warehouse" className={input} />
-            <SubmitButton pendingText="Adding…" className="shrink-0 rounded-full bg-green-700 px-4 text-sm font-semibold text-white">Add</SubmitButton>
-          </form>
-        ),
       }}
       edit={{
         canEdit: isOwner,

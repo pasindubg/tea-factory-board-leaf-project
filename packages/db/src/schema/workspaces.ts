@@ -13,7 +13,7 @@ export const workspaceModuleGrants = pgTable("workspace_module_grants", {
   module: text("module").notNull(),
 }, (t) => [
   primaryKey({ columns: [t.factoryId, t.module] }),
-  check("workspace_module_known", sql`${t.module} in ('leaf-handling', 'auction', 'production', 'accounts')`),
+  check("workspace_module_known", sql`${t.module} in ('leaf-handling', 'auction', 'production', 'accounts', 'employees', 'payroll')`),
 ]);
 
 export const workspaceSecurityPolicies = pgTable("workspace_security_policies", {

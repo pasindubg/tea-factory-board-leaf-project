@@ -2,12 +2,9 @@
 
 import { EntityList, type EntityListColumn } from "@/components/entity-list";
 import type { ListDefinition } from "@/components/list-controls";
-import { SubmitButton } from "@/components/submit-button";
 import { createMark, deleteMark, updateMark } from "@/lib/modules/auction/actions";
 
 export type MarkRow = { id: string; code: string; name: string; address: string | null };
-
-const input = "w-full rounded border border-stone-300 px-2 py-1 text-xs dark:border-stone-600 dark:bg-stone-800";
 
 const COLUMNS: EntityListColumn<MarkRow>[] = [
   {
@@ -17,7 +14,7 @@ const COLUMNS: EntityListColumn<MarkRow>[] = [
     sortable: true,
     filter: "text",
     cellClassName: "font-medium",
-    edit: (row, { formId }) => <input form={formId} name="code" required defaultValue={row.code} className={input} />,
+    input: { required: true },
   },
   {
     key: "name",
@@ -25,7 +22,7 @@ const COLUMNS: EntityListColumn<MarkRow>[] = [
     accessor: (row) => row.name,
     sortable: true,
     filter: "text",
-    edit: (row, { formId }) => <input form={formId} name="name" required defaultValue={row.name} className={input} />,
+    input: { required: true },
   },
   {
     key: "address",
@@ -34,7 +31,7 @@ const COLUMNS: EntityListColumn<MarkRow>[] = [
     sortable: true,
     filter: "text",
     render: (row) => row.address ?? "—",
-    edit: (row, { formId }) => <input form={formId} name="address" defaultValue={row.address ?? ""} className={input} />,
+    input: {},
   },
 ];
 
@@ -60,18 +57,8 @@ export function MarksTable({ rows, isOwner }: { rows: MarkRow[]; isOwner: boolea
       create={{
         action: createMark,
         label: "New mark",
-        panelTitle: "Add estate mark",
+        inline: true,
         disabledReason: isOwner ? "Finish the current mark change first." : "Only the owner can add marks.",
-        render: ({ action }) => (
-          <form action={action} className="grid gap-3 sm:grid-cols-3">
-            <input name="code" required placeholder="MF1530" className={input} />
-            <input name="name" required placeholder="KUMUDU" className={input} />
-            <div className="flex gap-2">
-              <input name="address" placeholder="Address" className={input} />
-              <SubmitButton pendingText="Adding…" className="shrink-0 rounded-full bg-green-700 px-4 text-sm font-semibold text-white">Add</SubmitButton>
-            </div>
-          </form>
-        ),
       }}
       edit={{
         canEdit: isOwner,

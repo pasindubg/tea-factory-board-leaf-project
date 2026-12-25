@@ -55,19 +55,19 @@ export const ROLE_LABELS: Record<Role, string> = {
   field_officer: "Field officer",
 };
 
-export type Entitlement = "leaf-handling" | "auction" | "production" | "accounts";
+export type Entitlement = "leaf-handling" | "auction" | "production" | "accounts" | "employees" | "payroll";
 
-export type ModuleGroup = "Leaf Handling" | "Sales Handling" | "Dispatch Handling" | "Index Cycle Management" | "User Handling" | "BLM Cloud";
+export type ModuleGroup = "Employee Management" | "Time & Attendance" | "Performance Analysis" | "Payroll Management" | "Basic Data" | "Leaf Handling" | "Sales Handling" | "Dispatch Handling" | "Index Cycle Management" | "User Handling" | "BLM Cloud";
 // BLM Cloud sits last: it is platform-level operations (background jobs and,
 // later, other cloud tooling) rather than a step in the factory's work.
-export const MODULE_GROUP_ORDER: readonly ModuleGroup[] = ["Leaf Handling", "Sales Handling", "Dispatch Handling", "Index Cycle Management", "User Handling", "BLM Cloud"];
+export const MODULE_GROUP_ORDER: readonly ModuleGroup[] = ["Basic Data", "Employee Management", "Time & Attendance", "Performance Analysis", "Payroll Management", "Leaf Handling", "Sales Handling", "Dispatch Handling", "Index Cycle Management", "User Handling", "BLM Cloud"];
 
 export type ModuleDef = {
   key: string;
   href: string;
   label: string;
   roles: readonly Role[];
-  entitlement: Entitlement;
+  entitlement: Entitlement | "core";
   group?: ModuleGroup;
   subGroup?: string;
   visibleInNavigation?: boolean;
@@ -76,7 +76,24 @@ export type ModuleDef = {
 // These are the sidebar destinations. Detailed routes are registered below in
 // PAGE_DEFINITIONS, which is the source of truth for custom-role permissions.
 export const MODULES: readonly ModuleDef[] = [
-  { key: "overview", href: "/dashboard", label: "Overview", roles: ["owner", "manager", "supervisor", "accountant"], entitlement: "leaf-handling" },
+  { key: "overview", href: "/dashboard", label: "Overview", roles: ["owner", "manager", "supervisor", "accountant"], entitlement: "core" },
+  { key: "payroll", href: "/dashboard/payroll", label: "Payroll", roles: ["owner"], entitlement: "payroll", group: "Payroll Management" },
+  { key: "employee-types", href: "/dashboard/basic-data/employee-types", label: "Employee Types", roles: ["owner"], entitlement: "employees", group: "Basic Data" },
+  { key: "employee-type-rules", href: "/dashboard/basic-data/employee-type-rules", label: "Employee Type Rules", roles: ["owner"], entitlement: "employees", group: "Basic Data" },
+  { key: "workforce-employment-types", href: "/dashboard/basic-data/employment-types", label: "Employment Types", roles: ["owner"], entitlement: "employees", group: "Basic Data" },
+  { key: "workforce-departments", href: "/dashboard/basic-data/departments", label: "Departments", roles: ["owner"], entitlement: "employees", group: "Basic Data" },
+  { key: "workforce-designations", href: "/dashboard/basic-data/designations", label: "Designations", roles: ["owner"], entitlement: "employees", group: "Basic Data" },
+  { key: "workforce-locations", href: "/dashboard/basic-data/locations", label: "Work Locations", roles: ["owner"], entitlement: "employees", group: "Basic Data" },
+  { key: "workforce-units", href: "/dashboard/basic-data/units", label: "Units of Measure", roles: ["owner"], entitlement: "employees", group: "Basic Data" },
+  { key: "workforce-templates", href: "/dashboard/basic-data/templates", label: "Work Reporting Templates", roles: ["owner"], entitlement: "employees", group: "Basic Data" },
+  { key: "workforce-fields", href: "/dashboard/basic-data/fields", label: "Reporting Fields", roles: ["owner"], entitlement: "employees", group: "Basic Data" },
+  { key: "workforce-activities", href: "/dashboard/basic-data/activities", label: "Activities", roles: ["owner"], entitlement: "employees", group: "Basic Data" },
+  { key: "workforce-performance-templates", href: "/dashboard/basic-data/performance-templates", label: "Performance Templates", roles: ["owner"], entitlement: "employees", group: "Basic Data" },
+  { key: "workforce-indicators", href: "/dashboard/basic-data/indicators", label: "Performance Indicators", roles: ["owner"], entitlement: "employees", group: "Basic Data" },
+  { key: "work-reporting", href: "/dashboard/work-reporting", label: "Work Reporting", roles: ["owner"], entitlement: "employees", group: "Time & Attendance" },
+  { key: "workforce-performance", href: "/dashboard/performance", label: "Employee Performance", roles: ["owner"], entitlement: "employees", group: "Performance Analysis" },
+  { key: "pay-rules", href: "/dashboard/basic-data/pay-rules", label: "Pay Rules", roles: ["owner"], entitlement: "payroll", group: "Basic Data" },
+  { key: "employees", href: "/dashboard/employees", label: "Employees", roles: ["owner"], entitlement: "employees", group: "Employee Management" },
   { key: "stock-reports", href: "/dashboard/stock-reports", label: "Tea stock recordings", roles: ["owner", "manager", "supervisor", "accountant"], entitlement: "production", group: "Dispatch Handling" },
   { key: "weighings", href: "/dashboard/weighings", label: "Weighings", roles: ALL_WEB_ROLES, entitlement: "leaf-handling", group: "Leaf Handling" },
   { key: "suppliers", href: "/dashboard/suppliers", label: "Customers", roles: ["owner", "manager", "supervisor", "accountant"], entitlement: "leaf-handling", group: "Leaf Handling" },
@@ -103,9 +120,9 @@ export const MODULES: readonly ModuleDef[] = [
   { key: "background-jobs", href: "/dashboard/blm-cloud/background-jobs", label: "Background jobs", roles: ["owner", "manager"], entitlement: "auction", group: "BLM Cloud" },
   // Owner only: it deletes every auction transaction the factory has recorded.
   { key: "auction-data", href: "/dashboard/blm-cloud/auction-data", label: "Auction data reset & import", roles: ["owner"], entitlement: "auction", group: "BLM Cloud" },
-  { key: "users", href: "/dashboard/user-handling/users", label: "Users", roles: ["owner"], entitlement: "leaf-handling", group: "User Handling" },
-  { key: "roles", href: "/dashboard/user-handling/roles", label: "Roles & permissions", roles: ["owner"], entitlement: "leaf-handling", group: "User Handling" },
-  { key: "user-devices", href: "/dashboard/user-handling/devices", label: "Bound devices", roles: ["owner", "manager"], entitlement: "leaf-handling", group: "User Handling" },
+  { key: "users", href: "/dashboard/user-handling/users", label: "Users", roles: ["owner"], entitlement: "core", group: "User Handling" },
+  { key: "roles", href: "/dashboard/user-handling/roles", label: "Roles & permissions", roles: ["owner"], entitlement: "core", group: "User Handling" },
+  { key: "user-devices", href: "/dashboard/user-handling/devices", label: "Bound devices", roles: ["owner", "manager"], entitlement: "core", group: "User Handling" },
 ];
 
 export type RolePageAction = "view" | "create" | "update" | "delete";
@@ -133,6 +150,23 @@ export const PAGE_DEFINITIONS: readonly PageDef[] = [
   page("auction-data", "Auction data reset & import", "/dashboard/blm-cloud/auction-data", "BLM Cloud", "auction-data", ["owner"]),
   // Go-live tooling: wipes auction transactions and loads the factory's
   // historic dispatch book. Owner only — it is destructive and one-off.
+  page("payroll", "Payroll", "/dashboard/payroll", "Payroll Management", "payroll", ["owner"]),
+  page("employee-types", "Employee Types", "/dashboard/basic-data/employee-types", "Basic Data", "employee-types", ["owner"]),
+  page("employee-type-rules", "Employee Type Rules", "/dashboard/basic-data/employee-type-rules", "Basic Data", "employee-type-rules", ["owner"]),
+  page("workforce-employment-types", "Employment Types", "/dashboard/basic-data/employment-types", "Basic Data", "workforce-employment-types", ["owner"]),
+  page("workforce-departments", "Departments", "/dashboard/basic-data/departments", "Basic Data", "workforce-departments", ["owner"]),
+  page("workforce-designations", "Designations", "/dashboard/basic-data/designations", "Basic Data", "workforce-designations", ["owner"]),
+  page("workforce-locations", "Work Locations", "/dashboard/basic-data/locations", "Basic Data", "workforce-locations", ["owner"]),
+  page("workforce-units", "Units of Measure", "/dashboard/basic-data/units", "Basic Data", "workforce-units", ["owner"]),
+  page("workforce-templates", "Work Reporting Templates", "/dashboard/basic-data/templates", "Basic Data", "workforce-templates", ["owner"]),
+  page("workforce-fields", "Reporting Fields", "/dashboard/basic-data/fields", "Basic Data", "workforce-fields", ["owner"]),
+  page("workforce-activities", "Activities", "/dashboard/basic-data/activities", "Basic Data", "workforce-activities", ["owner"]),
+  page("workforce-performance-templates", "Performance Templates", "/dashboard/basic-data/performance-templates", "Basic Data", "workforce-performance-templates", ["owner"]),
+  page("workforce-indicators", "Performance Indicators", "/dashboard/basic-data/indicators", "Basic Data", "workforce-indicators", ["owner"]),
+  page("work-reporting", "Work Reporting", "/dashboard/work-reporting", "Time & Attendance", "work-reporting", ["owner"]),
+  page("workforce-performance", "Employee Performance", "/dashboard/performance", "Performance Analysis", "workforce-performance", ["owner"]),
+  page("pay-rules", "Pay Rules", "/dashboard/basic-data/pay-rules", "Basic Data", "pay-rules", ["owner"]),
+  page("employees", "Employees", "/dashboard/employees", "Employee Management", "employees", ["owner"]),
   page("stock-reports", "Tea stock recordings", "/dashboard/stock-reports", "Dispatch Handling", "stock-reports", ["owner", "manager", "supervisor", "accountant"]),
   page("weighings", "Weighings", "/dashboard/weighings", "Leaf Handling", "weighings", ALL_WEB_ROLES),
   page("weighings-new", "New weighing", "/dashboard/weighings/new", "Leaf Handling", "weighings", ALL_WEB_ROLES),

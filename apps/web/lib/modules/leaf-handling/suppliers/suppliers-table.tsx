@@ -3,13 +3,10 @@
 import { EntityList, type EntityListColumn } from "@/components/entity-list";
 import type { ListDefinition } from "@/components/list-controls";
 import type { SupplierListRow } from "@/lib/list-resources";
-import { NewCustomerRow } from "./new-customer-row";
 import { createSupplier, setSelectedSuppliersActive, updateSupplier } from "./actions";
 
 export type SupplierRow = SupplierListRow;
 export type CollectorOption = { id: string; name: string; active: boolean };
-
-const input = "w-full rounded-md border border-stone-300 bg-white px-2 py-1.5 text-sm text-stone-900 focus:border-green-600 focus:outline-none dark:border-stone-600 dark:bg-stone-800 dark:text-stone-100";
 
 function columns(collectors: CollectorOption[]): EntityListColumn<SupplierRow>[] {
   return [
@@ -31,7 +28,7 @@ function columns(collectors: CollectorOption[]): EntityListColumn<SupplierRow>[]
       lov: false,
       minWidth: 110,
       render: (row) => row.customerNo ?? "Awaiting office assignment",
-      edit: (row, { formId }) => <input form={formId} name="customer_no" aria-label="Customer number" inputMode="numeric" pattern="[0-9]+" defaultValue={row.customerNo ?? ""} placeholder="Assign existing customer number" className={input} />,
+      input: { name: "customer_no", label: "Customer number", inputMode: "numeric", pattern: "[0-9]+", placeholder: "Optional office number" },
     },
     {
       key: "name",
@@ -41,7 +38,7 @@ function columns(collectors: CollectorOption[]): EntityListColumn<SupplierRow>[]
       filter: "text",
       lov: false,
       cellClassName: "font-medium",
-      edit: (row, { formId }) => <input form={formId} name="name" aria-label="Customer name" required defaultValue={row.name} className={input} />,
+      input: { name: "name", label: "Customer name", required: true },
     },
     {
       key: "area",
@@ -50,7 +47,7 @@ function columns(collectors: CollectorOption[]): EntityListColumn<SupplierRow>[]
       sortable: true,
       filter: "select",
       render: (row) => row.area ?? "—",
-      edit: (row, { formId }) => <input form={formId} name="area" aria-label="Area" defaultValue={row.area ?? ""} className={input} />,
+      input: { name: "area", label: "Area" },
     },
     {
       key: "lineNo",
@@ -59,6 +56,7 @@ function columns(collectors: CollectorOption[]): EntityListColumn<SupplierRow>[]
       sortable: true,
       filter: "text",
       lovSource: "leaf.lines",
+      input: {},
       lovEdit: true,
       lovName: "line_id",
       lovValue: (row) => row.lineId ?? "",
@@ -72,7 +70,7 @@ function columns(collectors: CollectorOption[]): EntityListColumn<SupplierRow>[]
       filter: "text",
       lov: false,
       render: (row) => row.address ?? "—",
-      edit: (row, { formId }) => <input form={formId} name="address" aria-label="Address" defaultValue={row.address ?? ""} className={input} />,
+      input: { name: "address", label: "Address" },
     },
     {
       key: "phone",
@@ -81,7 +79,7 @@ function columns(collectors: CollectorOption[]): EntityListColumn<SupplierRow>[]
       sortable: true,
       filter: "text",
       lov: false,
-      edit: (row, { formId }) => <input form={formId} name="phone" aria-label="Mobile number" required defaultValue={row.phone} className={input} />,
+      input: { name: "phone", label: "Mobile number", required: true },
     },
     {
       key: "nicNumber",
@@ -91,7 +89,7 @@ function columns(collectors: CollectorOption[]): EntityListColumn<SupplierRow>[]
       filter: "text",
       lov: false,
       render: (row) => row.nicNumber ?? "—",
-      edit: (row, { formId }) => <input form={formId} name="nic_number" aria-label="NIC number" defaultValue={row.nicNumber ?? ""} className={input} />,
+      input: { name: "nic_number", label: "NIC number" },
     },
     {
       key: "collectorName",
@@ -99,7 +97,11 @@ function columns(collectors: CollectorOption[]): EntityListColumn<SupplierRow>[]
       accessor: (row) => row.collectorName,
       sortable: true,
       filter: "select",
-      edit: (row, { formId }) => <CollectorSelect form={formId} collectors={collectors} defaultValue={row.collectorId} />,
+      lovValue: row => row.collectorId,
+      input: { name: "collector_id", choices: [
+        { value: "", label: "— none —" },
+        ...collectors.map(collector => ({ value: collector.id, label: collector.name })),
+      ] },
     },
     {
       key: "landSizeAcres",
@@ -110,7 +112,7 @@ function columns(collectors: CollectorOption[]): EntityListColumn<SupplierRow>[]
       headerClassName: "text-right",
       cellClassName: "text-right tabular-nums",
       render: (row) => row.landSizeAcres ?? "—",
-      edit: (row, { formId }) => <input form={formId} name="land_size_acres" aria-label="Land size in acres" type="number" step="0.01" min="0" defaultValue={row.landSizeAcres ?? ""} className={`${input} text-right`} />,
+      input: { name: "land_size_acres", label: "Land size in acres", type: "number", step: 0.01, min: 0 },
     },
     {
       key: "cultivatedAreaAcres",
@@ -122,7 +124,7 @@ function columns(collectors: CollectorOption[]): EntityListColumn<SupplierRow>[]
       headerClassName: "text-right",
       cellClassName: "text-right tabular-nums",
       render: (row) => row.cultivatedAreaAcres ?? "—",
-      edit: (row, { formId }) => <input form={formId} name="cultivated_area_acres" aria-label="Cultivated area in acres" type="number" step="0.01" min="0" defaultValue={row.cultivatedAreaAcres ?? ""} className={`${input} text-right`} />,
+      input: { name: "cultivated_area_acres", label: "Cultivated area in acres", type: "number", step: 0.01, min: 0 },
     },
     {
       key: "latitude",
@@ -134,7 +136,7 @@ function columns(collectors: CollectorOption[]): EntityListColumn<SupplierRow>[]
       minWidth: 110,
       cellClassName: "text-right tabular-nums",
       render: (row) => Number(row.latitude).toFixed(5),
-      edit: (row, { formId }) => <input form={formId} name="latitude" aria-label="Latitude" required type="number" step="0.0000001" min="-90" max="90" defaultValue={String(row.latitude)} className={`${input} text-right`} />,
+      input: { name: "latitude", label: "Latitude", type: "number", step: 1e-7, min: -90, max: 90, required: true },
     },
     {
       key: "longitude",
@@ -146,7 +148,7 @@ function columns(collectors: CollectorOption[]): EntityListColumn<SupplierRow>[]
       minWidth: 110,
       cellClassName: "text-right tabular-nums",
       render: (row) => Number(row.longitude).toFixed(5),
-      edit: (row, { formId }) => <input form={formId} name="longitude" aria-label="Longitude" required type="number" step="0.0000001" min="-180" max="180" defaultValue={String(row.longitude)} className={`${input} text-right`} />,
+      input: { name: "longitude", label: "Longitude", type: "number", step: 1e-7, min: -180, max: 180, required: true },
     },
     {
       key: "photoUrl",
@@ -177,7 +179,7 @@ function columns(collectors: CollectorOption[]): EntityListColumn<SupplierRow>[]
       lov: false,
       minWidth: 130,
       render: (row) => (row.bankAccountNo ? `${row.bankAccountNo}${row.bankName ? ` · ${row.bankName}` : ""}` : "—"),
-      edit: (row, { formId }) => <input form={formId} name="bank_account_no" aria-label="Bank account number" defaultValue={row.bankAccountNo ?? ""} className={input} />,
+      input: { name: "bank_account_no", label: "Bank account number" },
     },
     {
       key: "active",
@@ -220,7 +222,7 @@ export function SuppliersTable({
         action: createSupplier,
         label: "New customer",
         disabledReason: "Finish the current customer change first.",
-        renderRow: ({ formId }) => <NewCustomerRow formId={formId} collectors={collectors} />,
+        inline: true,
       }}
       createPlacement="toolbar"
       edit={{
@@ -283,26 +285,5 @@ function StatusBadge({ active }: { active: boolean }) {
     <span className={`rounded-full px-2 py-0.5 text-xs ${active ? "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-400" : "bg-stone-100 text-stone-500 dark:bg-stone-800 dark:text-stone-400"}`}>
       {active ? "active" : "inactive"}
     </span>
-  );
-}
-
-function CollectorSelect({
-  collectors,
-  defaultValue = null,
-  form,
-}: {
-  collectors: CollectorOption[];
-  defaultValue?: string | null;
-  form?: string;
-}) {
-  return (
-    <select form={form} name="collector_id" aria-label="Collector" defaultValue={defaultValue ?? ""} className={input}>
-      <option value="">— none —</option>
-      {collectors.map((collector) => (
-        <option key={collector.id} value={collector.id} disabled={!collector.active && collector.id !== defaultValue}>
-          {collector.name}{collector.active ? "" : " (inactive)"}
-        </option>
-      ))}
-    </select>
   );
 }

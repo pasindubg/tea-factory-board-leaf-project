@@ -12,6 +12,7 @@ export default async function HandlingSectionPage({ params }: { params: Promise<
 
   const { supabase, profile } = await requireProfile(ALL_WEB_ROLES);
   const modules = (await visibleModules(supabase, profile)).filter((module) => module.group === group);
+  if (!modules.length) notFound();
 
   return (
     <div>

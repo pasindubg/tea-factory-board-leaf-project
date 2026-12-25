@@ -668,3 +668,58 @@ assignments can further restrict it. Accounts is reserved for future use.
 
 The retired /api/auth catch-all responds with 404. Use the direct provider
 origin for NEON_AUTH_BASE_URL and the dedicated web or mobile login handler.
+
+## 2026-12-18 — Employees & attendance and Payroll
+
+0092_workforce_payroll registers employees and payroll as opt-in products.
+It adds workforce_types, workforce_employees, workforce_shifts, payroll_rates
+and payroll_adjustments. All five require the authenticated business owner,
+tenant RLS and the employees grant. Pay rules and adjustments also require
+payroll. Refresh the Neon Data API schema cache after migration.
+
+Applied to development-01 only. No customer was subscribed by the migration.
+For the web project, scripts/vercel-build.sh verifies the branch and endpoint
+before migrating and building. main targets preview-branch. Use release-sync
+to advance blm-cloud-release for production. Check the release deployment
+and run release-deploy if the production build did not start. The mobile API
+does not apply migrations.
+
+## 2026-12-18 — Configurable workforce reporting
+
+Migration 0093_generic_workforce adds tenant-scoped basic data and reporting
+configuration, extends employee records, and stores a typed measurement object
+and field-definition snapshot on each work entry. Existing shift IDs, hours,
+task descriptions, measurements and pay data are preserved. Only legacy
+configured work forms or forms present in historical entries are converted into
+starter activities. Businesses without a legacy type remain unconfigured.
+
+The migration installs owner + employees entitlement RLS on every new table,
+tenant-composite foreign keys, authoritative measurement and activity checks,
+and preserves overnight overlap detection. Pay access still requires both
+employees and payroll grants. Refresh the Neon Data API schema cache after
+migration. No dependency updates are required.
+
+Development verification on 2026-12-18: applied 0093 to Neon development-01
+and refreshed its Data API cache. Verified 15 workforce tables with RLS,
+two existing employee types, their migrated activity assignments and all 14
+workspace module grants. A separate in-memory PostgreSQL integration run
+verified the migration with legacy estate shifts, dynamic field validation,
+cross-tenant foreign keys, permission revocation and overnight conflicts.
+Preview and production will receive the committed migration through the
+existing web build and release workflow.
+
+### Percentage reporting fields
+
+Migration 0094 adds Percentage to the configurable reporting field kinds.
+Values use a 0–100 scale, with optional tighter limits and an implicit %
+unit. The database validates measurements and permits percentages in numeric
+performance indicators. Existing field kinds and historical snapshots retain
+their original meaning. Applied and recorded on Neon development-01 only.
+
+### Work reporting template field controls
+
+Migration 0095 adds editable (default true) to workforce_template_fields,
+captures it in new snapshots and protects locked values on shift updates.
+Legacy snapshots remain editable. Applied to Neon development-01 only.
+Verified the update guard with a temporary table and checked the Template
+Fields screen against the development Data API.

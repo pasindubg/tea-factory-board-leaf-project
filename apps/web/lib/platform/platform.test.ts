@@ -12,7 +12,10 @@ afterEach(() => { vi.unstubAllEnvs(); vi.clearAllMocks(); });
 
 it("covers every mobile flow and web product", () => {
   for (const flow of MOBILE_FLOWS) expect(products).toContain(mobileProducts[flow.key]);
-  for (const page of MODULES) expect(products).toContain(page.entitlement);
+  for (const page of MODULES) expect(["core", ...products]).toContain(page.entitlement);
+  expect(products).not.toContain("core");
+  expect(MODULES.filter(mod => mod.entitlement === "core").map(mod => mod.key))
+    .toEqual(["overview", "users", "roles", "user-devices"]);
 });
 
 it("never accepts a table, role or client factory as a grant", () => {

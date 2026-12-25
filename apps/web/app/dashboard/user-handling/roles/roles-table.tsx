@@ -3,14 +3,10 @@
 import Link from "next/link";
 import { EntityList, type EntityListColumn } from "@/components/entity-list";
 import type { ListDefinition } from "@/components/list-controls";
-import { SubmitButton } from "@/components/submit-button";
 import type { AccessRoleListRow } from "@/lib/list-resources";
 import { CUSTOMIZABLE_BASE_ROLES, ROLE_LABELS } from "@/lib/roles";
 import { RolePermissionsMatrix } from "./role-permissions-matrix";
 import { createAccessRole, removeAccessRole, renameAccessRole } from "./actions";
-
-const input = "w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 outline-none focus:border-green-600 dark:border-stone-600 dark:bg-stone-800 dark:text-stone-100";
-const secondary = "min-h-10 rounded-full border border-stone-300 px-4 text-sm font-semibold text-stone-700 hover:bg-stone-100 dark:border-stone-600 dark:text-stone-200 dark:hover:bg-stone-800";
 
 const columns: EntityListColumn<AccessRoleListRow>[] = [
   {
@@ -27,10 +23,17 @@ const columns: EntityListColumn<AccessRoleListRow>[] = [
         {row.systemRole && <span className="ml-2 rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-600 dark:bg-stone-800 dark:text-stone-300">built-in</span>}
       </div>
     ),
-    edit: (row, { formId }) => <input form={formId} name="name" defaultValue={row.name} disabled={row.systemRole} className={input} />,
+    input: ({ row }) => ({ required: true, locked: row?.systemRole }),
   },
   {
     key: "baseRole",
+    minWidth: 230,
+    input: ({ row }) => row ? { locked: true } : {
+      name: "base_role", required: true, choices: [
+        { value: "", label: "Select maximum access" },
+        ...CUSTOMIZABLE_BASE_ROLES.map(role => ({ value: role, label: ROLE_LABELS[role] })),
+      ],
+    },
     label: "Base security level",
     accessor: (row) => ROLE_LABELS[row.baseRole as keyof typeof ROLE_LABELS] ?? row.baseRole,
     sortable: true,
@@ -56,22 +59,7 @@ export function RolesTable({ initialRows }: { initialRows: AccessRoleListRow[] }
       create={{
         action: createAccessRole,
         label: "New role",
-        panelTitle: "Create role",
-        render: ({ action, close }) => (
-          <form action={action} className="grid gap-4">
-            <label className="grid gap-1.5 text-sm font-medium text-stone-700 dark:text-stone-300">Role name
-              <input name="name" required placeholder="e.g. Dispatch clerk" className={input} />
-            </label>
-            <label className="grid gap-1.5 text-sm font-medium text-stone-700 dark:text-stone-300">Base security level
-              <select name="base_role" required defaultValue="" className={input}>
-                <option value="" disabled>Select the maximum access level</option>
-                {CUSTOMIZABLE_BASE_ROLES.map((role) => <option key={role} value={role}>{ROLE_LABELS[role]}</option>)}
-              </select>
-            </label>
-            <p className="text-xs text-stone-500 dark:text-stone-400">The base level is a safety ceiling set by the database. You will choose the actual pages and CRUD actions after creating the role.</p>
-            <div className="flex justify-end gap-2"><button type="button" onClick={close} className={secondary}>Cancel</button><SubmitButton pendingText="Creating…" className="min-h-10 rounded-full bg-green-700 px-5 text-sm font-semibold text-white hover:bg-green-800 dark:bg-green-500 dark:text-green-950">Create role</SubmitButton></div>
-          </form>
-        ),
+        inline: true,
       }}
       commands={[
         {

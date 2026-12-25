@@ -1,0 +1,53 @@
+import {expect,it} from "vitest";
+import {calculate} from "@/lib/modules/payroll/calculate";
+import {calculateIndicator} from "@/lib/modules/workforce/performance/calculate";
+import type { Indicator } from "./catalog";
+import {type Records,type Shift,type Rate,monthBounds} from "./model";
+
+const worker={id:"w",name:"Worker",type_id:"new-type"};
+const day="2026-11-01";
+const shift:Shift={id:"a",day,worker_id:"w",type_id:"old-type",activity_id:"rubber",task:"Block 1",
+  start_min:330,duration:330,unpaid:30,template_id:null,field_snapshot:[],measurements:{litres:14,latex:14.6,drc:32,scrap:1.2},wage:null,note:null};
+const rate:Rate={id:"r",worker_id:null,type_id:"old-type",day,basis:"Daily",base:2500,regular:480,ot:350};
+const data:Records={types:[],employees:[worker],shifts:[shift,{...shift,id:"b",activity_id:"plucking",task:"Plucking",start_min:660,
+  duration:270,unpaid:0,measurements:{leaf:22.5,quality:8}}],rates:[rate],adjustments:[]};
+
+it("counts a single date and applies one threshold across crops, including unpaid breaks",()=>{
+  expect(calculate(worker,data)).toMatchObject({minutes:570,regular:480,overtime:90,net:302500});
+  expect(calculate(worker,{...data,shifts:[shift]}).net).toBe(250000);
+  const indicator:Indicator={id:"dry",name:"Dry weight",active:true,template_id:"p",activity_id:"rubber",
+    operation:"ProductSum",field_id:"latex",second_field_id:"drc",factor:0.01,direction:"Higher",unit:"kg"};
+  expect(calculateIndicator(indicator,data.shifts)).toBeCloseTo(4.672);
+  expect(calculateIndicator({...indicator,operation:"WeightedAverage",field_id:"drc",second_field_id:"latex",factor:1},data.shifts)).toBe(32);
+  expect(calculateIndicator({...indicator,operation:"Sum",activity_id:"plucking",field_id:"leaf",second_field_id:null,factor:1},data.shifts)).toBe(22.5);
+  expect(calculateIndicator({...indicator,operation:"Days",activity_id:null,field_id:null,second_field_id:null,factor:1},data.shifts)).toBe(1);
+});
+it("applies effective personal overrides, allowances, advances and deductions in cents",()=>{
+  const personal:Rate={...rate,worker_id:"w",type_id:null,basis:"Hourly",base:300};
+  const result=calculate(worker,{...data,rates:[rate,personal,{...personal,day:"2026-11-02",base:1000}],
+    adjustments:(["Allowance","Advance","Deduction"] as const).map((kind,i)=>({id:kind,day,worker_id:"w",kind,amount:[150,100,20][i],note:null}))});
+  expect(result.net).toBe(295500);
+});
+it("blocks missing or duplicate ledger wages and accidental manual wages",()=>{
+  const ledger={...data,rates:[{...rate,basis:"Ledger" as const,base:0}]};
+  const paid={...shift,wage:1250};
+  expect(calculate(worker,ledger).net).toBeNull();
+  expect(calculate(worker,{...ledger,shifts:[paid,paid]}).net).toBeNull();
+  expect(calculate(worker,{...ledger,shifts:[paid]}).net).toBe(125000);
+  expect(calculate(worker,{...data,shifts:[paid]}).net).toBeNull();
+  expect(calculate(worker,{...data,rates:[]}).net).toBeNull();
+});
+it("uses start dates across midnight and rounds hourly amounts each day",()=>{
+  const late={...shift,start_min:1430,duration:50,unpaid:30};
+  expect(calculate(worker,{...data,shifts:[late,{...late,day:"2026-11-02"}],rates:[{...rate,basis:"Hourly",base:100}]}).net).toBe(6666);
+  expect(monthBounds("2026-12").until).toBe("2027-01-01");
+  expect(()=>monthBounds("2026-13")).toThrow();
+});
+
+it("uses the selected type ID for pay regardless of name and reporting fields",()=>{
+  const type={id:"packing",name:"Packing team",active:true};
+  const shifts=[{...shift,type_id:type.id,activity_id:"packing-task"}];
+  const rates=[rate,{...rate,id:"packing-rule",type_id:type.id,basis:"Hourly" as const,regular:240,base:200,ot:300}];
+  expect(calculate(worker,{...data,shifts,rates})).toMatchObject({regular:240,overtime:60,net:110000});
+  expect(calculate(worker,{...data,shifts} ).net).toBeNull();
+});

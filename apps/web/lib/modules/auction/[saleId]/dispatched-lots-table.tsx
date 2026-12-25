@@ -1,5 +1,7 @@
 "use client";
 
+import { cellInput as inputClass } from "@/components/inline-field";
+
 import { useRef, useState } from "react";
 import { EntityList, type EntityListColumn, type EntityListCommand } from "@/components/entity-list";
 import type { ListDefinition } from "@/components/list-controls";
@@ -18,9 +20,7 @@ import type { InvoicePrefixOption } from "@/lib/modules/auction/invoice-number";
 import { LOT_TEXT_LIMITS, lotNumberProps } from "@/lib/modules/auction/lot-fields";
 
 const REPRINTABLE_STATES = new Set(["acknowledged", "valued", "sold"]);
-const inputClass = "w-20 rounded border border-stone-300 bg-white px-2 py-1 text-xs text-stone-800 outline-none focus:border-green-600 dark:border-stone-600 dark:bg-stone-800 dark:text-stone-100";
 const numberInputClass = `${inputClass} text-right`;
-const createInputClass = "min-h-9 w-full min-w-20 rounded-md border border-green-300 bg-white px-2 text-sm text-stone-900 outline-none focus:border-green-600 focus:ring-2 focus:ring-green-600/15 dark:border-green-800 dark:bg-stone-900 dark:text-stone-100";
 
 function invoiceLabel(row: LotRow) {
   const invoices = (row.lot_invoices ?? []).map((invoice) => invoice.invoice_no);
@@ -360,7 +360,7 @@ function InlineCreateCells({
           onBlur={(event) => {
             event.currentTarget.value = formatFourDigitNo(event.currentTarget.value);
           }}
-          className={createInputClass}
+          className={inputClass}
         />
         {lotPrefixes.length > 1 && (
           <>
@@ -372,7 +372,7 @@ function InlineCreateCells({
               {useDifferentPrefix ? "Use active prefix" : "Different prefix"}
             </button>
             {useDifferentPrefix && (
-              <select form={formId} name="prefix_id" defaultValue="" aria-label="Invoice number prefix" className={`${createInputClass} mt-1 text-xs`}>
+              <select form={formId} name="prefix_id" defaultValue="" aria-label="Invoice number prefix" className={`${inputClass} mt-1 text-xs`}>
                 <option value="">Active prefix</option>
                 {lotPrefixes.map((p) => (
                   <option key={p.id} value={p.id}>{p.prefix}{p.active ? " (active)" : ""}</option>
@@ -393,7 +393,7 @@ function InlineCreateCells({
           onBlur={(event) => {
             event.currentTarget.value = formatFourDigitNo(event.currentTarget.value);
           }}
-          className={createInputClass}
+          className={inputClass}
         />
       </td>
       <td className="px-4 py-3">
@@ -404,7 +404,7 @@ function InlineCreateCells({
           required
           placeholder="Grade…"
           ariaLabel="Grade"
-          className={createInputClass}
+          className={inputClass}
           onSelect={(option) => {
             const grade = grades.find((item) => item.code === option?.value);
             if (sampleInputRef.current && grade?.sampleWeight != null) {
@@ -414,7 +414,7 @@ function InlineCreateCells({
         />
       </td>
       <td className="px-4 py-3">
-        <input form={formId} name="bags" {...lotNumberProps("bags")} required placeholder="10" aria-label="Bags" className={`${createInputClass} text-right`} />
+        <input form={formId} name="bags" {...lotNumberProps("bags")} required placeholder="10" aria-label="Bags" className={`${inputClass} text-right`} />
       </td>
       <td className="px-4 py-3">
         <input
@@ -424,7 +424,7 @@ function InlineCreateCells({
           required
           placeholder="0.00"
           aria-label="Kilograms per bag"
-          className={`${createInputClass} text-right`}
+          className={`${inputClass} text-right`}
         />
       </td>
       <td className="px-4 py-3">
@@ -435,24 +435,24 @@ function InlineCreateCells({
           {...lotNumberProps("sampleKg")}
           defaultValue="0"
           aria-label="Sample kilograms"
-          className={`${createInputClass} text-right`}
+          className={`${inputClass} text-right`}
         />
       </td>
       <td className="px-4 py-3 text-right text-xs font-medium text-stone-500 dark:text-stone-400">Calculated</td>
       <td className="px-4 py-3">
-        <input form={formId} name="mf_date" type="date" aria-label="Manufacture date" className={createInputClass} />
+        <input form={formId} name="mf_date" type="date" aria-label="Manufacture date" className={inputClass} />
       </td>
       <td className="px-4 py-3">
-        <select form={formId} name="bag_type" defaultValue="" aria-label="Full, half, or bulk bag" className={createInputClass}>
+        <select form={formId} name="bag_type" defaultValue="" aria-label="Full, half, or bulk bag" className={inputClass}>
           <option value="">—</option>
           {BAG_TYPES.map((bagType) => <option key={bagType} value={bagType}>{bagType}</option>)}
         </select>
       </td>
       <td className="px-4 py-3">
-        <input form={formId} name="chest_type" maxLength={LOT_TEXT_LIMITS.typeOfChests} placeholder="RIGID SAC" aria-label="Type of chests" className={createInputClass} />
+        <input form={formId} name="chest_type" maxLength={LOT_TEXT_LIMITS.typeOfChests} placeholder="RIGID SAC" aria-label="Type of chests" className={inputClass} />
       </td>
       <td className="px-4 py-3">
-        <input form={formId} name="chest_numbers" maxLength={LOT_TEXT_LIMITS.chestNumbers} placeholder="1 - 20" aria-label="Chest numbers" className={createInputClass} />
+        <input form={formId} name="chest_numbers" maxLength={LOT_TEXT_LIMITS.chestNumbers} placeholder="1 - 20" aria-label="Chest numbers" className={inputClass} />
       </td>
       <td className="px-4 py-3">
         <input
@@ -461,7 +461,7 @@ function InlineCreateCells({
           {...lotNumberProps("moisture")}
           placeholder="0.0"
           aria-label="Moisture level"
-          className={`${createInputClass} text-right`}
+          className={`${inputClass} text-right`}
         />
       </td>
       <td className="px-4 py-3">

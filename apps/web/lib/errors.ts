@@ -15,6 +15,21 @@ import { ValidationError } from "./forms";
  * change to the framework or to the page using it.
  */
 const REFERENCED_ENTITY_LABELS: Record<string, string> = {
+  workforce_types: "employee type",
+  workforce_employees: "employee",
+  workforce_shifts: "work entry",
+  workforce_employment_types: "employment type",
+  workforce_departments: "department",
+  workforce_designations: "designation",
+  workforce_locations: "work location",
+  workforce_units: "unit of measure",
+  workforce_templates: "reporting template",
+  workforce_template_fields: "template field",
+  workforce_fields: "reporting field",
+  workforce_activities: "activity",
+  workforce_type_activities: "employee type rule",
+  workforce_performance_templates: "performance template",
+  workforce_indicators: "performance indicator",
   auction_grades: "tea grade",
   auction_sales: "dispatch invoice",
   auction_warehouses: "warehouse",

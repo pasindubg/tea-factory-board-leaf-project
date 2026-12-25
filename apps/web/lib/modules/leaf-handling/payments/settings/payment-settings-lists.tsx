@@ -4,7 +4,6 @@ import { useState, type FormEvent } from "react";
 import { EntityList, EntityListTabs, type EntityListColumn } from "@/components/entity-list";
 import type { ListDefinition } from "@/components/list-controls";
 import { showAppToast } from "@/components/action-feedback";
-import { SubmitButton } from "@/components/submit-button";
 import { lkr } from "@/lib/money";
 import type { BaseRateListRow, QualityTierListRow } from "@/lib/list-resources";
 import { saveBaseRate, saveSettings, saveTier, setTierActive } from "@/lib/modules/leaf-handling/payments/actions";
@@ -16,13 +15,12 @@ export type PaymentSettingsValues = {
   defaultWaterPenaltyPct: string;
 };
 
-const input = "mt-1 w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm focus:border-green-600 focus:outline-none disabled:cursor-not-allowed disabled:bg-stone-100 disabled:text-stone-500 dark:border-stone-600 dark:bg-stone-900 dark:focus:border-green-500 dark:disabled:bg-stone-800";
-const compactInput = "w-full rounded-md border border-stone-300 bg-white px-2 py-1.5 text-sm focus:border-green-600 focus:outline-none dark:border-stone-600 dark:bg-stone-800 dark:focus:border-green-500";
+const deductionInput = "mt-1 w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm focus:border-green-600 focus:outline-none disabled:cursor-not-allowed disabled:bg-stone-100 disabled:text-stone-500 dark:border-stone-600 dark:bg-stone-900 dark:focus:border-green-500 dark:disabled:bg-stone-800";
 const today = () => new Date().toISOString().slice(0, 10);
 
 const RATE_COLUMNS: EntityListColumn<BaseRateListRow>[] = [
-  { key: "pricePerKg", label: "Rate (LKR/kg)", accessor: (row) => Number(row.pricePerKg), sortable: true, searchInput: "number", lov: false, cellClassName: "text-right font-medium tabular-nums", render: (row) => lkr(row.pricePerKg) },
-  { key: "effectiveFrom", label: "Effective from", accessor: (row) => row.effectiveFrom, sortable: true, searchInput: "date" },
+  { key: "pricePerKg", input: { type: "number", name: "price_per_kg", min: 0.01, step: 0.01, required: true }, label: "Rate (LKR/kg)", accessor: (row) => Number(row.pricePerKg), sortable: true, searchInput: "number", lov: false, cellClassName: "text-right font-medium tabular-nums", render: (row) => lkr(row.pricePerKg) },
+  { key: "effectiveFrom", minWidth: 185, input: () => ({ type: "date", name: "effective_from", value: today(), required: true }), label: "Effective from", accessor: (row) => row.effectiveFrom, sortable: true, searchInput: "date" },
   { key: "effectiveTo", label: "Effective to", accessor: (row) => row.effectiveTo ?? "Current", sortable: true, searchInput: "date", render: (row) => row.effectiveTo ?? <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs text-green-800 dark:bg-green-900 dark:text-green-300">Current</span> },
 ];
 
@@ -43,7 +41,7 @@ const TIER_COLUMNS: EntityListColumn<QualityTierListRow>[] = [
     filter: "text",
     lov: false,
     cellClassName: "font-medium",
-    edit: (row, { formId }) => <input form={formId} name="name" aria-label="Tier name" defaultValue={row.name} required className={compactInput} />,
+    input: { required: true, label: "Tier name" },
   },
   {
     key: "bonusKind",
@@ -52,12 +50,9 @@ const TIER_COLUMNS: EntityListColumn<QualityTierListRow>[] = [
     sortable: true,
     filter: "select",
     render: (row) => row.bonusKind === "percent" ? "% of base" : "Flat LKR/kg",
-    edit: (row, { formId }) => (
-      <select form={formId} name="bonus_kind" aria-label="Bonus type" defaultValue={row.bonusKind} className={compactInput}>
-        <option value="flat">Flat LKR/kg</option>
-        <option value="percent">% of base</option>
-      </select>
-    ),
+    input: ({ row }) => ({ name: "bonus_kind", value: row?.bonusKind ?? "flat", choices: [
+      { value: "flat", label: "Flat LKR/kg" }, { value: "percent", label: "% of base" },
+    ] }),
   },
   {
     key: "bonusValue",
@@ -69,7 +64,7 @@ const TIER_COLUMNS: EntityListColumn<QualityTierListRow>[] = [
     headerClassName: "text-right",
     cellClassName: "text-right tabular-nums",
     render: (row) => Number(row.bonusValue).toFixed(2),
-    edit: (row, { formId }) => <input form={formId} name="bonus_value" aria-label="Bonus value" type="number" step="0.01" min="0" defaultValue={row.bonusValue} required className={`${compactInput} text-right`} />,
+    input: ({ row }) => ({ type: "number", name: "bonus_value", label: "Bonus value", value: row?.bonusValue ?? 0, min: 0, step: 0.01, required: true }),
   },
   {
     key: "sortOrder",
@@ -80,7 +75,7 @@ const TIER_COLUMNS: EntityListColumn<QualityTierListRow>[] = [
     lov: false,
     headerClassName: "text-right",
     cellClassName: "text-right tabular-nums",
-    edit: (row, { formId }) => <input form={formId} name="sort_order" aria-label="Tier rank" type="number" step="1" defaultValue={row.sortOrder} className={`${compactInput} text-right`} />,
+    input: ({ row, rows }) => ({ type: "number", name: "sort_order", label: "Tier rank", step: 1, value: row?.sortOrder ?? (rows?.at(-1)?.sortOrder ?? 0) + 10 }),
   },
   {
     key: "active",
@@ -153,16 +148,8 @@ function BaseRatesList({ initialRows, canManage }: { initialRows: BaseRateListRo
       create={{
         action: saveBaseRate,
         label: "New rate",
-        panelTitle: "Set a new base rate",
+        inline: true,
         disabledReason: canManage ? "Finish adding the current rate first." : "Only owners and managers can set base rates.",
-        render: ({ action, close }) => (
-          <form action={action} className="flex flex-wrap items-end gap-3">
-            <label className="text-sm">New rate (LKR/kg)<input name="price_per_kg" type="number" step="0.01" min="0.01" required className={`${input} w-40`} /></label>
-            <label className="text-sm">Effective from<input name="effective_from" type="date" defaultValue={today()} required className={`${input} w-44`} /></label>
-            <SubmitButton pendingText="Saving…" className="rounded-md bg-green-700 px-4 py-2 text-sm font-medium text-white hover:bg-green-800 dark:bg-green-600 dark:hover:bg-green-700">Set rate</SubmitButton>
-            <button type="button" onClick={close} className="rounded-md border border-stone-300 px-4 py-2 text-sm dark:border-stone-600">Cancel</button>
-          </form>
-        ),
       }}
     />
   );
@@ -188,15 +175,8 @@ function QualityTiersList({ initialRows, isOwner }: { initialRows: QualityTierLi
       create={{
         action: saveTier,
         label: "New tier",
-        panelTitle: "Add a quality tier",
+        inline: true,
         disabledReason: isOwner ? "Finish the current tier change first." : "Only the factory owner can add quality tiers.",
-        render: ({ action, close, rows }) => (
-          <form action={action} className="flex flex-wrap items-end gap-3">
-            <TierFields defaultSortOrder={(rows.at(-1)?.sortOrder ?? 0) + 10} />
-            <SubmitButton pendingText="Adding…" className="rounded-md bg-green-700 px-4 py-2 text-sm font-medium text-white hover:bg-green-800 dark:bg-green-600 dark:hover:bg-green-700">Add tier</SubmitButton>
-            <button type="button" onClick={close} className="rounded-md border border-stone-300 px-4 py-2 text-sm dark:border-stone-600">Cancel</button>
-          </form>
-        ),
       }}
       edit={{
         canEdit: isOwner,
@@ -233,32 +213,6 @@ function tierStatusAction(id: string, active: boolean) {
   return setTierActive(formData);
 }
 
-function TierFields({ defaultSortOrder }: { defaultSortOrder: number }) {
-  return (
-    <>
-      <label className="text-sm">
-        Name
-        <input name="name" placeholder="Superleaf" required className={`${input} w-40`} />
-      </label>
-      <label className="text-sm">
-        Bonus type
-        <select name="bonus_kind" defaultValue="flat" className={`${input} w-40`}>
-          <option value="flat">Flat LKR/kg</option>
-          <option value="percent">% of base</option>
-        </select>
-      </label>
-      <label className="text-sm">
-        Value
-        <input name="bonus_value" type="number" step="0.01" min="0" defaultValue="0" required className={`${input} w-28`} />
-      </label>
-      <label className="text-sm">
-        Rank
-        <input name="sort_order" type="number" step="1" defaultValue={defaultSortOrder} className={`${input} w-24`} />
-      </label>
-    </>
-  );
-}
-
 function DeductionsSettings({ initialSettings, canManage }: { initialSettings: PaymentSettingsValues; canManage: boolean }) {
   const [saving, setSaving] = useState(false);
 
@@ -288,22 +242,22 @@ function DeductionsSettings({ initialSettings, canManage }: { initialSettings: P
       <form onSubmit={submit} className="mt-5 flex flex-wrap items-end gap-3">
         <label className="text-sm">
           Transport (LKR/kg)
-          <input name="transport_per_kg" type="number" step="0.01" min="0" defaultValue={initialSettings.transportPerKg} disabled={!canManage || saving} className={`${input} w-40`} />
+          <input name="transport_per_kg" type="number" step="0.01" min="0" defaultValue={initialSettings.transportPerKg} disabled={!canManage || saving} className={`${deductionInput} w-40`} />
         </label>
         <label className="text-sm">
           Water penalty mode
-          <select name="water_penalty_mode" defaultValue={initialSettings.waterPenaltyMode} disabled={!canManage || saving} className={`${input} w-48`}>
+          <select name="water_penalty_mode" defaultValue={initialSettings.waterPenaltyMode} disabled={!canManage || saving} className={`${deductionInput} w-48`}>
             <option value="percent">% of delivery value</option>
             <option value="per_kg">Flat LKR/kg</option>
           </select>
         </label>
         <label className="text-sm">
           Penalty rate (%)
-          <input name="default_water_penalty_pct" type="number" step="0.01" min="0" max="100" defaultValue={initialSettings.defaultWaterPenaltyPct} disabled={!canManage || saving} className={`${input} w-36`} />
+          <input name="default_water_penalty_pct" type="number" step="0.01" min="0" max="100" defaultValue={initialSettings.defaultWaterPenaltyPct} disabled={!canManage || saving} className={`${deductionInput} w-36`} />
         </label>
         <label className="text-sm">
           Penalty rate (LKR/kg)
-          <input name="water_penalty_per_kg" type="number" step="0.01" min="0" defaultValue={initialSettings.waterPenaltyPerKg} disabled={!canManage || saving} className={`${input} w-40`} />
+          <input name="water_penalty_per_kg" type="number" step="0.01" min="0" defaultValue={initialSettings.waterPenaltyPerKg} disabled={!canManage || saving} className={`${deductionInput} w-40`} />
         </label>
         {canManage && (
           <button type="submit" disabled={saving} className="rounded-md bg-green-700 px-4 py-2 text-sm font-medium text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-green-600 dark:hover:bg-green-700">

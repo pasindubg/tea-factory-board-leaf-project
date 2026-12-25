@@ -645,6 +645,55 @@
       "when": 1797422400002,
       "tag": "0091_workspace_resources",
       "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1797605358859,
+      "tag": "0092_workforce_payroll",
+      "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1797615677943,
+      "tag": "0093_generic_workforce",
+      "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1797688465303,
+      "tag": "0094_percentage_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1797690934703,
+      "tag": "0095_template_editability",
+      "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1797699534703,
+      "tag": "0096_reporting_field_types",
+      "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1797747934703,
+      "tag": "0097_reporting_formulas",
+      "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1797748934703,
+      "tag": "0098_append_shift_fields",
+      "breakpoints": true
     }
   ]
 }

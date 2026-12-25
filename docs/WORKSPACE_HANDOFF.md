@@ -206,3 +206,24 @@ and module code for privileged clients. All 350 web tests, web lint, web and
 mobile API type checks and both Next.js builds passed in local verification.
 The web build warned about import.meta in unpdf. Hosted integration checks
 listed above remain open. No migration or deployment was performed.
+
+## Software-owner business administration
+
+The portal at /platform now provisions a business, system roles, workspace
+policy and first owner together. The permanent workspace code survives a
+business rename. Usernames and emails must be unique across businesses.
+Add owners using a fresh identity. Changing either owner credential deletes
+the owner's Neon sessions. Reissued tokens and live sign-in still require
+hosted verification. Passwords are entered by the operator and no email is sent.
+
+Only the separately verified software operator can use lib/platform/businesses.ts.
+This service uses the server database connection for provisioning, owner
+directory reads and credential management. These operations record the operator
+ID and target in workspace_policy_audit. Module grants still run under
+blm_module_operator. No database grants, migrations or existing policies change.
+
+New businesses start without subscribed modules. The security defaults block
+login until MFA and device approval are implemented. Choosing password-only
+sign-in explicitly at creation uses the existing legacy login policy for the
+new workspace only. Existing deployment host mappings and allowlists still
+apply. Provisioning does not edit DNS or deployment variables.

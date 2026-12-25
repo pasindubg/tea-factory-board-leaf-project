@@ -2,7 +2,6 @@
 
 import { EntityList, type EntityListColumn, type EntityListCommand } from "@/components/entity-list";
 import type { ListDefinition } from "@/components/list-controls";
-import { SubmitButton } from "@/components/submit-button";
 import { createInvoicePrefix, activateInvoicePrefix } from "@/lib/modules/auction/actions";
 import { CATEGORY_LABEL, type InvoiceCategory } from "@/lib/modules/auction/invoice-number";
 import { formatDate } from "@/lib/dates";
@@ -15,11 +14,15 @@ export type PrefixTableRow = {
   createdAt: string | null;
 };
 
-const input = "w-full rounded border border-stone-300 px-2 py-1 text-xs dark:border-stone-600 dark:bg-stone-800";
-
 const COLUMNS: EntityListColumn<PrefixTableRow>[] = [
   {
     key: "category",
+    minWidth: 220,
+    input: { required: true, choices: [
+      { value: "", label: "Choose category" },
+      { value: "broker_invoice", label: "Dispatch invoice" },
+      { value: "regular_invoice", label: "Regular invoice" },
+    ] },
     label: "Category",
     accessor: (row) => CATEGORY_LABEL[row.category as InvoiceCategory] ?? row.category,
     sortable: true,
@@ -102,21 +105,8 @@ export function PrefixesTable({ rows, canManage }: { rows: PrefixTableRow[]; can
       create={{
         action: createInvoicePrefix,
         label: "New prefix",
-        panelTitle: "Create invoice number prefix",
+        inline: true,
         disabledReason: canManage ? "Finish the current action first." : "Only owner, manager, or supervisor can create prefixes.",
-        render: ({ action, close }) => (
-          <form action={action} className="grid gap-3 sm:grid-cols-3">
-            <select name="category" required defaultValue="" className={input}>
-              <option value="" disabled>Choose category</option>
-              <option value="broker_invoice">Dispatch invoice</option>
-              <option value="regular_invoice">Regular invoice</option>
-            </select>
-            <div className="flex gap-2">
-              <button type="button" onClick={close} className="shrink-0 rounded-md border border-stone-300 px-3 py-2 text-sm font-medium dark:border-stone-600">Cancel</button>
-              <SubmitButton pendingText="Creating…" className="shrink-0 rounded-md bg-green-700 px-4 py-2 text-sm font-medium text-white hover:bg-green-800 dark:bg-green-600 dark:hover:bg-green-700">Create</SubmitButton>
-            </div>
-          </form>
-        ),
       }}
       commands={commands}
     />

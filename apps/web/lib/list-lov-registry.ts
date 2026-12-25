@@ -37,6 +37,18 @@ type LovSourceDefinition = {
 };
 
 const sources: Record<LovSourceKey, LovSourceDefinition> = {
+  "workforce.employment-types": { moduleKey: "employees", table: "workforce_employment_types", valueColumn: "id", labelColumn: "name", searchColumns: ["name"], orderBy: [{ column: "name" }], scope: { active: true } },
+  "workforce.departments": { moduleKey: "employees", table: "workforce_departments", valueColumn: "id", labelColumn: "name", searchColumns: ["name"], orderBy: [{ column: "name" }], scope: { active: true } },
+  "workforce.designations": { moduleKey: "employees", table: "workforce_designations", valueColumn: "id", labelColumn: "name", searchColumns: ["name"], orderBy: [{ column: "name" }], scope: { active: true } },
+  "workforce.locations": { moduleKey: "employees", table: "workforce_locations", valueColumn: "id", labelColumn: "name", searchColumns: ["name"], orderBy: [{ column: "name" }], scope: { active: true } },
+  "workforce.units": { moduleKey: "employees", table: "workforce_units", valueColumn: "id", labelColumn: "name", searchColumns: ["name"], orderBy: [{ column: "name" }], scope: { active: true } },
+  "workforce.templates": { moduleKey: "employees", table: "workforce_templates", valueColumn: "id", labelColumn: "name", searchColumns: ["name"], orderBy: [{ column: "name" }], scope: { active: true } },
+  "workforce.fields": { moduleKey: "employees", table: "workforce_fields", valueColumn: "id", labelColumn: "name", searchColumns: ["name"], orderBy: [{ column: "name" }], scope: { active: true } },
+  "workforce.activities": { moduleKey: "employees", table: "workforce_activities", valueColumn: "id", labelColumn: "name", searchColumns: ["name"], orderBy: [{ column: "name" }], scope: { active: true } },
+  "workforce.performance-templates": { moduleKey: "employees", table: "workforce_performance_templates", valueColumn: "id", labelColumn: "name", searchColumns: ["name"], orderBy: [{ column: "name" }], scope: { active: true } },
+  "workforce.indicators": { moduleKey: "employees", table: "workforce_indicators", valueColumn: "id", labelColumn: "name", searchColumns: ["name"], orderBy: [{ column: "name" }], scope: { active: true } },
+  "workforce.types": { moduleKey: "employees", table: "workforce_types", valueColumn: "id", labelColumn: "name", searchColumns: ["name"], orderBy: [{ column: "name" }], scope: { active: true } },
+  "workforce.employees": { moduleKey: "employees", table: "workforce_employees", valueColumn: "id", labelColumn: "name", searchColumns: ["name"], orderBy: [{ column: "name" }], scope: { active: true } },
   "users.driver-accounts": {
     moduleKey: "drivers", table: "users", valueColumn: "id", labelColumn: "username",
     descriptionColumn: "name", searchColumns: ["name", "username"],
