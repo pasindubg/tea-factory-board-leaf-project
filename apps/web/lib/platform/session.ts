@@ -7,12 +7,37 @@ import { cookieForSession } from "../neon/session-cookie";
 
 export const platformCookie = process.env.NODE_ENV === "production" ? "__Host-blm-platform" : "blm-platform";
 
-export async function platformHost() {
-  const h = await headers();
+// The direct Host remains authoritative. Vercel can add a single RFC 7239
+// hop. Accept it only when it confirms the configured HTTPS origin.
+export function matchesPlatformHost(h: Pick<Headers, "get">) {
   const host = h.get("host");
-  const forwarded = h.get("x-forwarded-host");
-  return !!host && host === process.env.BLM_PLATFORM_HOST && !h.has("forwarded")
-    && (forwarded === null || forwarded === host);
+  const proxyHost = h.get("x-forwarded-host");
+  if (!host || host !== process.env.BLM_PLATFORM_HOST || (proxyHost !== null && proxyHost !== host)) return false;
+  const forwarded = h.get("forwarded");
+  if (forwarded === null) return true;
+  if (process.env.VERCEL !== "1" || proxyHost !== host || h.get("x-forwarded-proto") !== "https"
+    || forwarded.includes(",")) return false;
+
+  const params = new Map<string, string>();
+  for (const part of forwarded.split(";")) {
+    // sig and exp are opaque metadata, never proof of origin.
+    const match = /^(for|by|host|proto|sig|exp)=(.+)$/i.exec(part.trim());
+    if (!match) return false;
+    const key = match[1].toLowerCase();
+    if (params.has(key)) return false;
+    const value = match[2];
+    if (key === "sig") {
+      if (!/^[a-z0-9+/_-]+={0,2}$/i.test(value)) return false;
+    } else if (key === "exp") {
+      if (!/^\d+$/.test(value)) return false;
+    } else if (!/^(?:"[a-z0-9.:[\]_-]+"|[a-z0-9.:[\]_-]+)$/i.test(value)) return false;
+    params.set(key, value.replace(/^"|"$/g, ""));
+  }
+  return params.get("host") === host && params.get("proto") === "https";
+}
+
+export async function platformHost() {
+  return matchesPlatformHost(await headers());
 }
 
 export function operatorMatches(user: { id: string; email: string }) {
@@ -22,7 +47,11 @@ export function operatorMatches(user: { id: string; email: string }) {
 
 export async function platformLoginAllowed(email: string) {
   const id = process.env.BLM_PLATFORM_USER_ID;
-  if (!id || !email || !await platformHost()) return false;
+  if (!id || !email) return false;
+  if (!await platformHost()) {
+    console.warn("[platform] Login rejected by host check");
+    return false;
+  }
   const [match] = await ownerDb()`select id from neon_auth."user" where id = ${id}
     and lower(email) = ${email} and banned is not true`;
   return !!match;
