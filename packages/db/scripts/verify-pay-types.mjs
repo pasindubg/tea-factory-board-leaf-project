@@ -27,13 +27,17 @@ create table workspace_module_grants(module text constraint workspace_module_kno
 create function current_user_role() returns text language sql stable as $$select 'owner'::text$$;
 create function current_factory_id() returns uuid language sql stable as $$select ${f}::uuid$$;
 create function current_workspace_policy() returns jsonb language sql stable as $$select '{"modules":["employees","payroll"]}'::jsonb$$;`);
-for (let i = 92; i <= 99; i++) {
+for (let i = 92; i <= 100; i++) {
   const dir = "packages/db/drizzle/";
-  const script = fs.readFileSync(dir + fs.readdirSync(dir).find((x) => x.startsWith("00" + i + "_")), "utf8");
+  const script = fs.readFileSync(dir + fs.readdirSync(dir).find((x) => x.startsWith(String(i).padStart(4, "0") + "_")), "utf8");
   await sql("begin");
   for (const part of script.split("--> statement-breakpoint")) await sql(part);
   await sql("commit");
   console.log("applied", i);
+  if (i === 99) {
+    // A record written by the older UI must survive an upgrade for the owner to correct.
+    await sql("update workforce_shifts set start_min=1350, duration=240");
+  }
   if (i === 92)
     await sql(`insert into workforce_types values(${t},${f},'Rubber Worker',true,false,false);
  insert into workforce_employees values(${w},${f},'Sunil',${t});
@@ -74,6 +78,18 @@ await fails(shift(2, l), "P9005");
 await sql(shift(2, h));
 const close = (r) =>
   `insert into payroll_periods(factory_id,day,version) values(${f},'2026-12-01','${r.version}')`;
+const legacy = await review();
+assert.equal(legacy.shifts[0].start_min, 1350);
+assert.equal(legacy.shifts[0].duration, 240);
+await fails(close(legacy), "P9010");
+await fails("update workforce_shifts set start_min=1201 where start_min=1350", "23514");
+await sql("update workforce_shifts set start_min=300 where start_min=1350");
+await fails(shift(5, h, 1201), "23514");
+await sql(shift(5, h, 1200));
+await sql(shift(6, h, 0));
+await fails(shift(6, h, 1), "23P01");
+assert.deepEqual((await review()).shifts.filter(s=>s.day >= "2026-12-05").map(s=>[s.start_min,s.duration]), [[1200,240],[0,240]]);
+console.log("PASS same-date writes, exact midnight split, legacy correction and close guard");
 await sql("update workforce_employees set pay_type_id=" + h);
 await sql(shift(3, "null"));
 assert.equal((await review()).shifts.find((s) => s.day === "2026-12-03").pay_type_id, h.slice(1, -1));

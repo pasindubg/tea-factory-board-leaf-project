@@ -10,6 +10,8 @@ export type Draft<Row> = { row?: Row; rows?: readonly Row[]; changes: Changes };
 
 export type InputSpec = {
   type?: "text" | "date" | "time" | "datetime-local" | "number" | "checkbox" | "textarea" | "email" | "password" | "tel";
+  // Only time-out fields can opt in to the exclusive 24:00 boundary.
+  allowDayEnd?: boolean;
   autoComplete?: "new-password" | "off";
   inputMode?: "numeric";
   pattern?: string;
@@ -98,6 +100,21 @@ export function InlineCell<Row>({ column, formId, row, rows }: {
         {spec.choices.map(choice => <option key={choice.value} value={choice.value}>{choice.label}</option>)}
       </select>
     );
+    if (spec.type === "time" && spec.allowDayEnd) {
+      const dayEnd = (changes[column.key] ?? value) === "24:00";
+      return <>
+        {dayEnd ? <>
+          <input type="hidden" name={name} form={formId} value="24:00" />
+          <output aria-label={label}>24:00</output>
+        </> : <input {...props} type="time" className={cellInput}
+          defaultValue={value === "24:00" ? "" : value} onChange={e => change(e.target.value)} />}
+        <label className="mt-1 flex items-center gap-1 text-xs font-normal">
+          <input type="checkbox" checked={dayEnd}
+            onChange={e => update({ [column.key]: e.target.checked ? "24:00" : value === "24:00" ? "" : value })} />
+          End of day (24:00)
+        </label>
+      </>;
+    }
     if (spec.type === "checkbox") return (
       <span className="flex min-h-11 items-center"><input {...props} type="checkbox" value={spec.checkedValue} defaultChecked={value === "true"} /></span>
     );

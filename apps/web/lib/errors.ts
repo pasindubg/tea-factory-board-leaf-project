@@ -56,6 +56,7 @@ const MANDATORY_FIELD_LABELS: Record<string, string> = {
 };
 
 const CHECK_CONSTRAINT_MESSAGES: Record<string, string> = {
+  estate_time: "Keep both times on the same date and enter a break shorter than the shift.",
   suppliers_customer_no_check: "Customer number must be digits only.",
   suppliers_phone_check: "Mobile number is required.",
   suppliers_latitude_check: "Latitude must be between -90 and 90.",
@@ -112,6 +113,7 @@ export function friendlyError(err: unknown): string {
     case "P9006": return "Payroll changed. Reload and review the month again.";
     case "P9007": return "Add a matching pay rule effective on or before this date.";
     case "P9008": return "Enter one manual wage for Ledger pay only.";
+    case "P9010": return "Correct overnight entries in Work Reporting before finalizing.";
     case "P9009": return "Check the daily pay issues before finalizing.";
     case "23505":
       if (msg.includes("pay_rate_")) return "This employee or type already has this pay type on that date. Edit it or choose a different date.";

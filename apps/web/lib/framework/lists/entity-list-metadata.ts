@@ -25,7 +25,7 @@ export const ENTITY_LIST_METADATA: Record<ListResourceKey, { title: string; desc
   "workforce.types": { title: "Employee types", description: "Create a type by name, then set its rules." },
   "workforce.payTypes": { title: "Pay types", description: "Assign each pay type a calculation method, then configure Pay Rules." },
   "workforce.employees": { title: "Employees", description: "Business records" },
-  "workforce.shifts": { title: "Work reporting", description: "Time and activity-specific measurements" },
+  "workforce.shifts": { title: "Work reporting", description: "One date per entry. For work across midnight, use End of day (24:00) and start a new entry at 00:00 on the next date." },
   "workforce.rates": { title: "Pay rules", description: "One rule per target, pay type and start date. Matching employee rules take priority. Add a new date for rate changes." },
   "workforce.adjustments": { title: "Adjustments", description: "Business records" },
   "stock.reports": { title: "Tea stock recordings", description: "Remaining factory stock reported by grade." },

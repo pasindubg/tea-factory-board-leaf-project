@@ -747,3 +747,18 @@ Finalization snapshots monthly inputs, including the rates used for calculation,
 and locks work entries, overrides and adjustments for the whole business month.
 There is no reopen operation. Check draft amounts before confirming. Verify
 the upgrade locally with packages/db/scripts/verify-pay-types.mjs.
+
+## 2026-12-26 — One work date per entry
+
+Migration 0100_same_day_work restricts new and edited entries to one date.
+An explicit 24:00 finish is the exclusive end of the selected date. Split
+20:00–04:00 into 20:00–24:00 and 00:00–04:00 on consecutive work dates.
+Each date is paid independently. Daily pay on both dates earns two daily bases.
+
+The migration preserves legacy entries and closed payroll snapshots. Open
+months with a legacy overnight entry require correction before finalization.
+Check the original times and split any genuine overnight work, dividing
+breaks and output between the two dates. No automated split or recalculation
+of closed months occurs. The new constraint is enforced on writes immediately.
+If historical crossings remain, PostgreSQL leaves the constraint unvalidated
+for those existing rows. No new configuration or manual deployment step.

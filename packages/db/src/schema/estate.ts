@@ -54,7 +54,7 @@ export const shifts=pgTable("workforce_shifts",{
   foreignKey({columns:[t.factory,t.activity],foreignColumns:[activities.factory,activities.id]}).onDelete("restrict"),
   foreignKey({columns:[t.factory,t.template],foreignColumns:[reportingTemplates.factory,reportingTemplates.id]}).onDelete("restrict"),
   uniqueIndex("estate_one_wage").on(t.factory,t.worker,t.day).where(sql`wage is not null`),index("workforce_shifts_date").on(t.factory,t.day,t.worker),
-  check("estate_time",sql`start_min between 0 and 1439 and duration between 1 and 1439 and unpaid >= 0 and unpaid < duration`),
+  check("estate_time",sql`start_min between 0 and 1439 and duration between 1 and 1440 and start_min + duration <= 1440 and unpaid >= 0 and unpaid < duration`),
   check("estate_yield",sql`length(trim(task)) between 1 and 100 and wage >= 0 and
   (activity_id is not null or (crop='Tea' and quality is not null and quality between 1 and 10 and leaf>=0 and litres is null and latex is null and drc is null and scrap is null)
   or (crop='General' and quality is null and leaf is null and litres is null and latex is null and drc is null and scrap is null) or (crop='Rubber' and quality is null and leaf is null and litres>=0 and latex>=0 and drc between 0 and 100 and scrap>=0 and (latex is null)=(drc is null)))`),

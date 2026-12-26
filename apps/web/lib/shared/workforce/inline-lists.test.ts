@@ -90,6 +90,17 @@ describe("inline workforce drafts", () => {
     expect(field(columns, "qty", { worker_id: "e", activity_id: "a" })).toMatchObject({ max: 30, required: true });
     expect(field(columns, "qty", {}, shift)).toMatchObject({ max: 60, value: "45" });
     expect(field(columns, "end", {}, shift)?.value).toBe("01:00");
+    expect(field(columns, "end", {}, shift)?.hint).toContain("same date");
+    expect(field(columns, "hours", {}, shift)?.output).toBe("—");
+    const midnight = {...shift, duration:60};
+    expect(field(columns,"end",{},midnight)?.value).toBe("24:00");
+    const markup=render(columns,midnight);
+    expect(markup).toContain("End of day (24:00)");
+    expect(markup).toContain('value="24:00"');
+    expect(markup.match(/name="end"/g)).toHaveLength(1);
+    expect(field(columns,"hours",{start:"20:00",end:"24:00"})?.output).toBe("4");
+    expect(field(columns,"hours",{start:"08:38",end:"05:30",unpaid:"1"})?.output).toBe("—");
+    expect(field(columns,"hours",{start:"08:38",end:"17:30",unpaid:"1"})?.output).toBe("8.85");
     expect(render(columns, shift)).toContain('name="field_signature"');
   });
 });

@@ -37,8 +37,8 @@ it("blocks missing or duplicate ledger wages and accidental manual wages",()=>{
   expect(calculate(worker,{...data,shifts:[paid]}).net).toBeNull();
   expect(calculate(worker,{...data,rates:[]}).net).toBeNull();
 });
-it("uses start dates across midnight and rounds hourly amounts each day",()=>{
-  const late={...shift,start_min:1430,duration:50,unpaid:30};
+it("rounds hourly amounts independently on each work date",()=>{
+  const late={...shift,start_min:1390,duration:50,unpaid:30};
   expect(calculate(worker,{...data,shifts:[late,{...late,day:"2026-11-02"}],rates:[{...rate,basis:"Hourly",base:100}]}).net).toBe(6666);
   expect(monthBounds("2026-12").until).toBe("2027-01-01");
   expect(()=>monthBounds("2026-13")).toThrow();
@@ -76,4 +76,21 @@ it("blocks ambiguous, conflicting and missing matches without falling back to th
 it("uses a single override wage across all shifts, with one overtime threshold",()=>{
   const rates=[...both.rates,{...daily,base:0,pay_type_id:"l",basis:"Ledger" as const}];
   expect(calculate(worker,{...both,rates,overrides:[{...change,pay_type_id:"l",wage:1250}]}).days[0].gross).toBe(155000);
+});
+
+it("pays four hours on each side of midnight independently by date",()=>{
+  const shifts=[
+    {...shift,start_min:1200,duration:240,unpaid:0,pay_type_id:"h"},
+    {...shift,id:"next",day:"2026-11-02",start_min:0,duration:240,unpaid:0,pay_type_id:"h"},
+  ];
+  const result=calculate(worker,{...both,shifts});
+  expect(result.days.map(d=>[d.minutes,d.gross])).toEqual([[240,120000],[240,120000]]);
+  expect(calculate(worker,{...both,shifts:shifts.map(s=>({...s,pay_type_id:"d"}))}).net).toBe(300000);
+  expect(calculate(worker,{...both,shifts:[shifts[0],{...shifts[1],pay_type_id:"d"}]}).net).toBe(270000);
+});
+
+it("flags legacy overnight times in open payroll and preserves closed payroll",()=>{
+  const legacy={...data,shifts:[{...shift,start_min:1200,duration:480,unpaid:0}]};
+  expect(calculate(worker,legacy).net).toBeNull();
+  expect(calculate(worker,{...legacy,closed:"2026-12-01"}).net).toBe(250000);
 });

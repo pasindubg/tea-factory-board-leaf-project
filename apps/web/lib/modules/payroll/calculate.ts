@@ -1,4 +1,5 @@
 import { groupDays, sum, type Records, type Employee } from "@/lib/shared/workforce/model";
+import { crossesMidnight } from "@/lib/shared/workforce/work-time";
 
 const cents = (value: number) => Math.round(Number(value) * 100);
 export function latestOverride(records: Records, worker: string, day: string) {
@@ -31,19 +32,22 @@ export function calculate(employee: Employee, records: Records) {
       ambiguous || conflict ? undefined : (candidates.find((r) => r.worker_id === employee.id) ?? candidates[0]);
     const minutes = sum(rows, (s) => s.duration - s.unpaid);
     const manual = (override ? [override] : rows).filter((s) => s.wage != null);
-    const issue = conflict
-      ? "Conflicting shifts"
-      : ambiguous
-        ? "Choose a pay type"
-        : !rate
-          ? "Missing rate"
-          : rate.basis === "Ledger"
-            ? manual.length === 1
-              ? ""
-              : "Enter one ledger wage"
-            : manual.length
-              ? "Remove ledger wage"
-              : "";
+    const issue =
+      !records.closed && rows.some(crossesMidnight)
+        ? "Correct overnight entry in Work Reporting"
+        : conflict
+          ? "Conflicting shifts"
+          : ambiguous
+            ? "Choose a pay type"
+            : !rate
+              ? "Missing rate"
+              : rate.basis === "Ledger"
+                ? manual.length === 1
+                  ? ""
+                  : "Enter one ledger wage"
+                : manual.length
+                  ? "Remove ledger wage"
+                  : "";
     const regular = rate ? Math.min(rate.regular, minutes) : 0;
     const overtime = rate ? minutes - regular : 0;
     const base =
