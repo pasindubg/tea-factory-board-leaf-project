@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { withTenantDataScope } from "@/lib/platform/tenant-data";
 import { readEditorCatalog, readWorkCatalog } from "./catalog-data";
+import { friendlyDeleteError } from "@/lib/errors";
 import { readMonth } from "./data";
 
 function workspace(payroll = false) {
@@ -51,4 +52,18 @@ it("only reads pay rules and adjustments for an authorized payroll month", async
   expect(records.rates).toEqual([{ id: "payroll_rates" }]);
   expect(records.adjustments).toEqual([{ id: "payroll_adjustments" }]);
   expect(payroll.eq).toHaveBeenCalledTimes(5);
+});
+
+it("scopes pay writes to the owner workspace and rejects attendance-only payroll operations", () => {
+  const insert=vi.fn(), rpc=vi.fn();
+  const db=withTenantDataScope({from:()=>({insert}),rpc} as never, {
+    factoryId:"one",actorUserId:"owner",modules:["employees","payroll"],
+  });
+  for (const table of ["workforce_pay_types","payroll_overrides","payroll_periods"]) {
+    db.from(table).insert({factory_id:"foreign",day:"2026-01-01"});
+    expect(insert).toHaveBeenLastCalledWith({factory_id:"one",day:"2026-01-01"});
+    expect(()=>workspace().db.from(table)).toThrow("unavailable");
+  }
+  expect(()=>workspace().db.rpc("payroll_review")).toThrow("unavailable");
+  for (const code of ["23503","23001"]) expect(friendlyDeleteError({code,details:'still referenced from table "payroll_rates"'})).toContain("pay rules");
 });

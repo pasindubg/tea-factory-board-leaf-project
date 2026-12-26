@@ -55,6 +55,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON
   public.workforce_locations, public.workforce_units, public.workforce_templates, public.workforce_fields,
   public.workforce_template_fields, public.workforce_activities, public.workforce_type_activities,
   public.workforce_performance_templates, public.workforce_indicators,
+  public.workforce_pay_types,
   public.workforce_types, public.workforce_employees, public.workforce_shifts, public.payroll_rates, public.payroll_adjustments,
   public."tea_stock_reports",
   public."user_devices",
@@ -67,6 +68,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON
 GRANT SELECT ON public.workspace_settings, public.workspace_security_policies,
   public.workspace_module_grants TO authenticated;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated, anon, anonymous;
+GRANT SELECT, INSERT ON public.payroll_overrides, public.payroll_periods TO authenticated;
 -- Preserve each migration's per-function grants; never expose privileged RPCs wholesale.
 -- Queue claiming is cross-factory infrastructure, never a user-facing RPC.
 REVOKE EXECUTE ON FUNCTION public.claim_background_job(text, integer) FROM PUBLIC, authenticated, anon, anonymous;

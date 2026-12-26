@@ -27,6 +27,7 @@ const FACTORY_SCOPED_TABLES = new Set([
   "workforce_type_activities",
   "workforce_performance_templates",
   "workforce_indicators",
+  "workforce_pay_types", "payroll_overrides", "payroll_periods",
   "workforce_types", "workforce_employees", "workforce_shifts", "payroll_rates", "payroll_adjustments",
   "tea_stock_reports",
   "auction_grades",

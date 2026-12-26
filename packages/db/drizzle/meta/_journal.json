@@ -694,6 +694,13 @@
       "when": 1797748934703,
       "tag": "0098_append_shift_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1798294192066,
+      "tag": "0099_pay_types",
+      "breakpoints": true
     }
   ]
 }

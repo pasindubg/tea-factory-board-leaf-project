@@ -3,14 +3,14 @@
 import { useState } from "react";
 import { EntityListTabs } from "@/components/entity-list";
 import { Report, WorkforceList, decimal } from "@/lib/shared/workforce/lists";
-import { groupDays, hours, sum, type Records } from "@/lib/shared/workforce/model";
+import { groupDays, hours, sum, type PayOptions, type Records } from "@/lib/shared/workforce/model";
 import type { Catalog } from "@/lib/shared/workforce/catalog";
 import { saveWorkEntry } from "./actions";
 import { workColumns } from "./editor";
 
-export function WorkReporting({ initial, catalog, month }: { initial: Records; catalog: Catalog; month: string }) {
+export function WorkReporting({ initial, catalog, month, payOptions }: { payOptions?: PayOptions | null; initial: Records; catalog: Catalog; month: string }) {
   const [shifts, setShifts] = useState(initial.shifts);
-  const columns = workColumns(catalog, initial.employees, shifts, month);
+  const columns = workColumns(catalog, initial.employees, shifts, month, payOptions);
   const attendance = initial.employees.flatMap(employee => {
     const own = shifts.filter(shift => shift.worker_id === employee.id);
     const days = groupDays(own).length;

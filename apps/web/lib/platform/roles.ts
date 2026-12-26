@@ -79,6 +79,7 @@ export const MODULES: readonly ModuleDef[] = [
   { key: "overview", href: "/dashboard", label: "Overview", roles: ["owner", "manager", "supervisor", "accountant"], entitlement: "core" },
   { key: "payroll", href: "/dashboard/payroll", label: "Payroll", roles: ["owner"], entitlement: "payroll", group: "Payroll Management" },
   { key: "employee-types", href: "/dashboard/basic-data/employee-types", label: "Employee Types", roles: ["owner"], entitlement: "employees", group: "Basic Data" },
+  { key: "pay-types", href: "/dashboard/basic-data/pay-types", label: "Pay Types", roles: ["owner"], entitlement: "payroll", group: "Basic Data" },
   { key: "employee-type-rules", href: "/dashboard/basic-data/employee-type-rules", label: "Employee Type Rules", roles: ["owner"], entitlement: "employees", group: "Basic Data" },
   { key: "workforce-employment-types", href: "/dashboard/basic-data/employment-types", label: "Employment Types", roles: ["owner"], entitlement: "employees", group: "Basic Data" },
   { key: "workforce-departments", href: "/dashboard/basic-data/departments", label: "Departments", roles: ["owner"], entitlement: "employees", group: "Basic Data" },
@@ -152,6 +153,7 @@ export const PAGE_DEFINITIONS: readonly PageDef[] = [
   // historic dispatch book. Owner only — it is destructive and one-off.
   page("payroll", "Payroll", "/dashboard/payroll", "Payroll Management", "payroll", ["owner"]),
   page("employee-types", "Employee Types", "/dashboard/basic-data/employee-types", "Basic Data", "employee-types", ["owner"]),
+  page("pay-types", "Pay Types", "/dashboard/basic-data/pay-types", "Basic Data", "pay-types", ["owner"]),
   page("employee-type-rules", "Employee Type Rules", "/dashboard/basic-data/employee-type-rules", "Basic Data", "employee-type-rules", ["owner"]),
   page("workforce-employment-types", "Employment Types", "/dashboard/basic-data/employment-types", "Basic Data", "workforce-employment-types", ["owner"]),
   page("workforce-departments", "Departments", "/dashboard/basic-data/departments", "Basic Data", "workforce-departments", ["owner"]),
