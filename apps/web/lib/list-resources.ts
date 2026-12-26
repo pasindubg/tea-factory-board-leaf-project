@@ -606,6 +606,7 @@ export type ListResourceContracts = {
   "workforce.performance-templates": { params: Record<string, never>; row: import("./shared/workforce/catalog").Catalog["performance-templates"][number] };
   "workforce.indicators": { params: Record<string, never>; row: import("./shared/workforce/catalog").Catalog["indicators"][number] };
   "workforce.types": { params: {month:string}; row: import("./shared/workforce/model").Records["types"][number] };
+  "workforce.payTypes": { params: {month:string}; row: import("./shared/workforce/model").PayType };
   "workforce.employees": { params: {month:string}; row: import("./shared/workforce/model").Records["employees"][number] };
   "workforce.shifts": { params: {month:string}; row: import("./shared/workforce/model").Records["shifts"][number] };
   "workforce.rates": { params: {month:string}; row: import("./shared/workforce/model").Records["rates"][number] };
@@ -670,6 +671,7 @@ export const LIST_RESOURCE_KEYS = [
   "workforce.performance-templates",
   "workforce.indicators",
   "workforce.types",
+  "workforce.payTypes",
   "workforce.employees",
   "workforce.shifts",
   "workforce.rates",
