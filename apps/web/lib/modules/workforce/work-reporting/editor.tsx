@@ -7,7 +7,20 @@ import { measurementInput } from "@/lib/framework/dynamic-forms/fields";
 import { allowedActivities, shiftFields, type Catalog } from "@/lib/shared/workforce/catalog";
 import { reference, decimal } from "@/lib/shared/workforce/lists";
 import { eligiblePayTypes, payChoices, payLabel } from "@/lib/shared/workforce/pay-options";
+import { crossesMidnight, END_OF_DAY, MINUTES_PER_DAY, workTime } from "@/lib/shared/workforce/work-time";
 import { type PayOptions, clock, hours, monthBounds, type Employee, type Shift } from "@/lib/shared/workforce/model";
+
+function endTime(row: Shift) {
+  const finish = row.start_min + row.duration;
+  return finish === MINUTES_PER_DAY ? END_OF_DAY : clock(finish);
+}
+
+function draftTime({ row, changes }: Draft<Shift>) {
+  const start = changes.start ?? (row ? clock(row.start_min) : "");
+  const end = changes.end ?? (row ? endTime(row) : "");
+  if (!start || !end) return null;
+  return workTime(start, end, Number(changes.unpaid ?? row?.unpaid ?? 0));
+}
 
 export function workColumns(catalog: Catalog, employees: Employee[], shifts: Shift[], month: string, payOptions?: PayOptions | null): EntityListColumn<Shift>[] {
   const { from, until } = monthBounds(month);
@@ -113,13 +126,23 @@ export function workColumns(catalog: Catalog, employees: Employee[], shifts: Shi
           hint: workerId && !options.length ? "Add a rule before payroll" : undefined};
       } },
     { key: "task", label: "Task / reference", accessor: row => row.task, minWidth: 210, input: { maxLength: 100 } },
-    { key: "start", label: "Time in", accessor: row => clock(row.start_min), minWidth: 165, input: { type: "time", required: true } },
-    { key: "end", label: "Time out", minWidth: 165,
-      accessor: row => clock(row.start_min + row.duration) + (row.start_min + row.duration >= 1440 ? " +1" : ""),
-      input: ({ row }) => ({ type: "time", required: true, value: row ? clock(row.start_min + row.duration) : "" }) },
+    { key: "start", label: "Time in", accessor: row => clock(row.start_min), minWidth: 165,
+      input: { type: "time", required: true, track: true } },
+    { key: "end", label: "Time out", minWidth: 205,
+      accessor: row => crossesMidnight(row) ? endTime(row) + " (next date)" : endTime(row),
+      input: draft => {
+        const time = draftTime(draft);
+        return { type: "time", required: true, track: true, allowDayEnd: true,
+          value: draft.row ? endTime(draft.row) : "",
+          hint: time && "error" in time ? time.error : undefined };
+      } },
     { key: "unpaid", label: "Break (min)", accessor: row => row.unpaid, searchInput: "number",
-      input: ({ row }) => ({ type: "number", min: 0, max: 1439, step: 1, value: row?.unpaid ?? 0 }) },
-    { key: "hours", label: "Hours", accessor: row => decimal(hours(row)), minWidth: 110, searchInput: "number" },
+      input: ({ row }) => ({ type: "number", min: 0, max: 1439, step: 1, track: true, value: row?.unpaid ?? 0 }) },
+    { key: "hours", label: "Hours", accessor: row => decimal(hours(row)), minWidth: 110, searchInput: "number",
+      input: draft => {
+        const time = draftTime(draft);
+        return { output: !time || "error" in time ? "—" : String(decimal((time.duration - time.unpaid) / 60)) };
+      } },
     { key: "wage", label: "Manual pay (LKR)", accessor: row => row.wage, minWidth: 190, searchInput: "number",
       input: { type: "number", min: 0, max: 999999999, step: 0.01 } },
     { key: "note", label: "Remarks", accessor: row => row.note, minWidth: 240, input: { maxLength: 500 } },

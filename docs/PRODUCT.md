@@ -336,7 +336,10 @@ or performance tab.
    organisation classifications.
 6. In Time & Attendance → Work Reporting, choose an employee, date and allowed
    activity. The form generates measurement inputs from the assigned template.
-   Earlier finishes cross midnight. Breaks are unpaid. The database saves the
+   Time out must be later than time in on that work date. Split midnight work
+   into two entries, ending the first at 24:00 and starting the next at 00:00.
+   Each date has its own pay rule, base wage and overtime threshold.
+   Breaks are unpaid. The database saves the
    field definitions with each entry, validates the measurement types and
    snapshots the employee type. Reports on the same employee cannot overlap.
 7. Under Performance Templates and Performance Indicators define a report.
@@ -360,9 +363,9 @@ and the performance report's type filter use the type recorded with the work.
 
 Current registration derives attendance from work entries. Separate attendance
 and scheduled shifts, effective-dated employee assignments, generic pay
-components, monthly salary, piece-rate rules, approval, locked payroll periods,
-formula builders and optional industry setup packs are subsequent implementation
-phases. Editing an earlier pay rule still recalculates history.
+components, monthly salary, piece-rate rules, approval and optional industry
+setup packs are subsequent implementation phases. Rate changes recalculate
+open months. Finalized months retain their payroll inputs.
 
 ### Code organisation
 
