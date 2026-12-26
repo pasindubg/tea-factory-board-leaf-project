@@ -1,12 +1,12 @@
 import "server-only";
+import { forwardingMatchesHost } from "./request-host";
 
 // A host can narrow a membership. Only the authenticated database decides
 // which factory owns the account. Never derive identity from proxy headers.
 export function workspaceHost(headers: Pick<Headers, "get">, fallback?: string) {
   const host = (headers.get("host") ?? fallback ?? "").toLowerCase();
-  const forwarded = headers.get("x-forwarded-host");
   if (!/^[a-z0-9.-]+(:[0-9]{1,5})?$/.test(host)
-    || headers.get("forwarded") !== null || (forwarded !== null && forwarded.toLowerCase() !== host)) return null;
+    || !forwardingMatchesHost(headers, host)) return null;
   const pin = process.env.BLM_WORKSPACE_SLUG;
   const valid = (s: unknown): s is string => typeof s === "string" && /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(s);
   if (pin !== undefined && !valid(pin)) return null;
