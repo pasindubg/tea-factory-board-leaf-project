@@ -12,14 +12,23 @@ export async function login(form: FormData) {
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   const password = form.get("password");
   const failure = "/platform/login?failed=1";
-  if (!await platformLoginAllowed(email)
-    || typeof password !== "string" || !password || !process.env.BLM_PLATFORM_USER_ID) redirect(failure);
+  if (typeof password !== "string" || !password) redirect(failure);
+  if (!await platformLoginAllowed(email)) {
+    console.warn("[platform] Login precheck failed");
+    redirect(failure);
+  }
   const result = await signInWithPassword(email, password);
   const session = sessionFromSetCookie(result.setCookie);
-  if (!session || result.error) redirect(failure);
+  if (!session || result.error) {
+    console.warn("[platform] Login failed", result.error ? "auth service rejected request" : "missing session cookie");
+    redirect(failure);
+  }
   let accepted = false;
   try {
-    if (!await verifyOperator(session)) redirect(failure);
+    if (!await verifyOperator(session)) {
+      console.warn("[platform] Operator session verification failed");
+      redirect(failure);
+    }
     (await cookies()).set(platformCookie, session, {
       path: "/", secure: process.env.NODE_ENV === "production", httpOnly: true, sameSite: "strict", maxAge: 900,
     });
