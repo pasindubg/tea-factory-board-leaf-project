@@ -723,3 +723,27 @@ captures it in new snapshots and protects locked values on shift updates.
 Legacy snapshots remain editable. Applied to Neon development-01 only.
 Verified the update guard with a temporary table and checked the Template
 Fields screen against the development Data API.
+
+## 2026-12-26 — Flexible pay types and monthly payroll review
+
+The web build applies 0099_pay_types before compiling the app. The main branch
+targets preview and blm-cloud-release targets production. No extra environment
+variables, manual seed or subscription changes are needed. Check that Vercel
+reports a successful migration and build for each branch. An application build
+failure after migration does not roll back the database. Check Data API schema
+visibility for workforce_pay_options and payroll_review after deployment.
+
+Each business receives Daily, Hourly and Ledger definitions. Existing shifts
+keep the previous personal-first rate selection where one existed. New rules
+are unique per business, worker or employee type, pay type and effective date.
+Use a new effective date for a rate change. Corrections to rules can affect
+open months. Employee defaults are independent of employment type. Rate
+eligibility uses today's Colombo date for defaults and the work date for shifts.
+Attendance remains available without payroll. Its eligibility lookup returns
+no rate amounts and no options when payroll is disabled.
+
+Payroll owners can override a worker-day with a reason or append a restoration.
+Finalization snapshots monthly inputs, including the rates used for calculation,
+and locks work entries, overrides and adjustments for the whole business month.
+There is no reopen operation. Check draft amounts before confirming. Verify
+the upgrade locally with packages/db/scripts/verify-pay-types.mjs.

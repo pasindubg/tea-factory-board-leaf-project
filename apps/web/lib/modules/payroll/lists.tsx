@@ -1,5 +1,6 @@
 "use client";
 
+import { payChoices, payLabel } from "@/lib/shared/workforce/pay-options";
 import { choice, reference, WorkforceList } from "@/lib/shared/workforce/lists";
 import { monthBounds, type Adjustment, type Rate, type Records } from "@/lib/shared/workforce/model";
 import { savePayRule, saveAdjustment } from "./actions";
@@ -7,6 +8,7 @@ import { savePayRule, saveAdjustment } from "./actions";
 const money = { type: "number", required: true, step: 0.01, min: 0, max: 999999999 } as const;
 
 export function PayRules({ records, month }: { records: Records; month: string }) {
+  const types = records.payTypes ?? [];
   const appliesTo = (row: Rate) => row.worker_id ? "Employee" : "Employee type";
   const target = (row: Rate) => row.worker_id
     ? records.employees.find(employee => employee.id === row.worker_id)?.name
@@ -29,10 +31,15 @@ export function PayRules({ records, month }: { records: Records; month: string }
               label: personal ? "Employee" : "Employee type",
             };
           } },
-        choice<Rate>("basis", "Pay basis", ["Daily", "Hourly", "Ledger"], row => row.basis, "Daily"),
+        { key:"pay_type_id", label:"Pay type", minWidth:200,
+          accessor: row => payLabel(types,row.pay_type_id) ?? row.basis,
+          input: ({row}) => ({required:true,track:true,value:row?.pay_type_id??"",
+            choices:[{value:"",label:"Choose pay type"},...payChoices(types.filter(t=>t.active||t.id===row?.pay_type_id))]}) },
+        { key:"basis", label:"Calculation", accessor:row=>row.basis,
+          input:({row,changes})=>({output:types.find(t=>t.id===(changes.pay_type_id??row?.pay_type_id))?.basis??"—"}) },
         { key: "base", label: "Base LKR", accessor: row => row.base, searchInput: "number",
           input: ({ row, changes }) => {
-            const basis = changes.basis ?? row?.basis ?? "Daily";
+            const basis = types.find(t=>t.id===(changes.pay_type_id??row?.pay_type_id))?.basis;
             return basis === "Ledger" ? null : { ...money, min: 0.01, placeholder: basis === "Daily" ? "Per day" : "Per hour" };
           } },
         { key: "regular", label: "Regular hours / day", minWidth: 210, accessor: row => row.regular / 60, searchInput: "number",

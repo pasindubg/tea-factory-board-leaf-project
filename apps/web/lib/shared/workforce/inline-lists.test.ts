@@ -70,10 +70,10 @@ describe("inline workforce drafts", () => {
     const fields = basicDataColumns("fields", catalog, types);
     expect(field(fields, "minimum", { kind: "Choice" })).toBeNull();
     expect(field(fields, "options", { kind: "Choice" })).toMatchObject({ type: "textarea", required: true });
-    const columns: EntityListColumn<Rate>[] = PayRules({ month, records: { employees, types, rates: [], adjustments: [], shifts: [] } }).props.columns;
+    const columns: EntityListColumn<Rate>[] = PayRules({ month, records: { payTypes:[{id:"l",name:"Manual",basis:"Ledger",active:true}], employees, types, rates: [], adjustments: [], shifts: [] } }).props.columns;
     expect(field(columns, "target", {})?.name).toBe("type_id");
     expect(field(columns, "target", { scope: "Employee" })?.name).toBe("worker_id");
-    expect(field(columns, "base", { basis: "Ledger" })).toBeNull();
+    expect(field(columns, "base", { pay_type_id: "l" })).toBeNull();
   });
 
   it("restricts activities by employee and preserves historical measurement definitions and overnight times", () => {
@@ -149,4 +149,34 @@ it("restricts formulas to their own template and protects dependencies from remo
   form.set("formula", "[Result]");
   form.set("position", "3");
   expect(() => templateLink(linked, "link", form)).toThrow(/before/);
+});
+
+it("offers only active assignments for the selected group or worker, switching dates and people", () => {
+  const payOptions = {
+    today: "2026-02-01",
+    payTypes: [
+      {id:"d",name:"Daily",basis:"Daily" as const,active:true},
+      {id:"h",name:"Hourly",basis:"Hourly" as const,active:true},
+      {id:"x",name:"Inactive",basis:"Ledger" as const,active:false},
+    ],
+    assignments: [
+      {worker_id:null,type_id:"t",pay_type_id:"h",day:"2026-01-01"},
+      {worker_id:null,type_id:"t",pay_type_id:"x",day:"2026-01-01"},
+      {worker_id:"e",type_id:null,pay_type_id:"d",day:"2026-02-03"},
+      {worker_id:null,type_id:"other",pay_type_id:"d",day:"2026-01-01"},
+    ],
+  };
+  const columns:EntityListColumn<Employee>[] = Employees({employees,types,month,catalog,payOptions}).props.columns;
+  const current={...employees[0],pay_type_id:"h"};
+  expect(field(columns,"pay_type_id",{},current)?.choices?.map(c=>c.value)).toEqual(["","h"]);
+  expect(field(columns,"pay_type_id",{type_id:"other"},current)?.choices?.map(c=>c.value)).toEqual(["","d"]);
+  expect(field(columns,"pay_type_id",{type_id:"other"},current)?.value).toBe("");
+  const paid=[current,{...current,id:"b"}];
+  const editor=workColumns(catalog,paid,[],month,payOptions);
+  const options=(worker_id:string,day:string)=>field(editor,"pay_type_id",{worker_id,day})?.choices?.map(c=>c.value);
+  expect(options("e","2026-02-02")).toEqual(["","h"]);
+  expect(options("e","2026-02-03")).toEqual(["","d","h"]);
+  expect(options("b","2026-02-03")).toEqual(["","h"]);
+  const edit=Employees({employees,types,month,catalog,payOptions:{...payOptions,today:"2026-02-03"}}).props.columns;
+  expect(field<Employee>(edit,"pay_type_id",{},current)?.choices?.map(c=>c.value)).toEqual(["","d","h"]);
 });

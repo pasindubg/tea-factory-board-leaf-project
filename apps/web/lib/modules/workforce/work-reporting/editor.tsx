@@ -6,9 +6,10 @@ import { applyCalculations, type Measurements } from "@/lib/framework/dynamic-fo
 import { measurementInput } from "@/lib/framework/dynamic-forms/fields";
 import { allowedActivities, shiftFields, type Catalog } from "@/lib/shared/workforce/catalog";
 import { reference, decimal } from "@/lib/shared/workforce/lists";
-import { clock, hours, monthBounds, type Employee, type Shift } from "@/lib/shared/workforce/model";
+import { eligiblePayTypes, payChoices, payLabel } from "@/lib/shared/workforce/pay-options";
+import { type PayOptions, clock, hours, monthBounds, type Employee, type Shift } from "@/lib/shared/workforce/model";
 
-export function workColumns(catalog: Catalog, employees: Employee[], shifts: Shift[], month: string): EntityListColumn<Shift>[] {
+export function workColumns(catalog: Catalog, employees: Employee[], shifts: Shift[], month: string, payOptions?: PayOptions | null): EntityListColumn<Shift>[] {
   const { from, until } = monthBounds(month);
   const last = new Date(Date.parse(until) - 86400000).toISOString().slice(0, 10);
   const fields = new Map(catalog.fields.map(field => {
@@ -88,6 +89,29 @@ export function workColumns(catalog: Catalog, employees: Employee[], shifts: Shi
         };
       }),
     ...measurements,
+    { key: "pay_type_id", draftPosition: () => payOptions ? Number.MAX_SAFE_INTEGER : null, label: "Pay type", minWidth: 210,
+      accessor: row => payLabel(payOptions?.payTypes ?? [],row.pay_type_id) ?? "Automatic",
+      input: draft => {
+        if (!payOptions) return null;
+        const {workerId,day} = settings(draft);
+        const {row}=draft;
+        const employee=employees.find(item=>item.id===workerId);
+        const same=row && row.worker_id===workerId && row.day===day;
+        const sibling=(draft.rows ?? shifts).find(s=>s.worker_id===workerId && s.day===day && s.id!==row?.id);
+        const options=eligiblePayTypes(payOptions.payTypes,payOptions.assignments,workerId,
+          same ? row.type_id : employee?.type_id,day);
+        const original=same ? row.pay_type_id : employee?.pay_type_id;
+        const resetKey=workerId+"-"+day;
+        if (sibling || (same && original && !payLabel(options, original))) {
+          const fixed=sibling ? sibling.pay_type_id : original;
+          return {output:payLabel(payOptions.payTypes,fixed) ?? "Automatic",resetKey,
+            hint:"Review this day in Payroll",extra:formId=><input type="hidden" form={formId} name="pay_type_id" value={fixed??""}/>};
+        }
+        const value=payLabel(options,original) ? original! : options.length===1 ? options[0].id : "";
+        return {resetKey,value,required:options.length>0,choices:[
+          {value:"",label: !workerId?"Select employee first":options.length?"Choose pay type":"No applicable rule"}, ...payChoices(options)],
+          hint: workerId && !options.length ? "Add a rule before payroll" : undefined};
+      } },
     { key: "task", label: "Task / reference", accessor: row => row.task, minWidth: 210, input: { maxLength: 100 } },
     { key: "start", label: "Time in", accessor: row => clock(row.start_min), minWidth: 165, input: { type: "time", required: true } },
     { key: "end", label: "Time out", minWidth: 165,

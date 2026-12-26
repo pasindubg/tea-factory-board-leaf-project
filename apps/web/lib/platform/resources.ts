@@ -25,6 +25,7 @@ export const tableProducts = {
   workforce_type_activities: "employees",
   workforce_performance_templates: "employees",
   workforce_indicators: "employees",
+  workforce_pay_types: "payroll", payroll_overrides: "payroll", payroll_periods: "payroll",
   workforce_types:"employees", workforce_employees: "employees", workforce_shifts: "employees", payroll_rates: "payroll", payroll_adjustments: "payroll",
   tea_stock_reports: "production",
   auction_audit: "auction", auction_bundled_dispatch_invoices: "auction", auction_bundled_dispatches: "auction",
@@ -38,6 +39,7 @@ export const tableProducts = {
 } satisfies Record<TenantTable, Product>;
 
 export const rpcProducts = {
+  workforce_pay_options: "employees", payroll_review: "payroll",
   current_workspace_policy: "core", list_visible_staff_profiles: "core", update_own_username: "core",
   register_mobile_session: "core", approve_supplier_request: "leaf-handling",
   confirm_auction_valuation: "auction", enable_dispatch_bag_checks: "auction",

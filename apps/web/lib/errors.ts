@@ -15,6 +15,7 @@ import { ValidationError } from "./forms";
  * change to the framework or to the page using it.
  */
 const REFERENCED_ENTITY_LABELS: Record<string, string> = {
+  workforce_pay_types: "pay type",
   workforce_types: "employee type",
   workforce_employees: "employee",
   workforce_shifts: "work entry",
@@ -103,7 +104,20 @@ export function friendlyError(err: unknown): string {
   const msg = (err as { message?: string } | null)?.message ?? "";
 
   switch (code) {
-    case "23505": // unique_violation
+    case "P9001": return "Payroll is finalized for this month. Changes are locked.";
+    case "P9002": return "Restore reported pay in Payroll before removing the last shift.";
+    case "P9003": return "Create another pay type to change the calculation.";
+    case "P9004": return "Use one pay type per employee per day. Change a split day in Payroll.";
+    case "P9005": return "Choose an active pay type with an applicable pay rule.";
+    case "P9006": return "Payroll changed. Reload and review the month again.";
+    case "P9007": return "Add a matching pay rule effective on or before this date.";
+    case "P9008": return "Enter one manual wage for Ledger pay only.";
+    case "P9009": return "Check the daily pay issues before finalizing.";
+    case "23505":
+      if (msg.includes("pay_rate_")) return "This employee or type already has this pay type on that date. Edit it or choose a different date.";
+      if (msg.includes("pay_type_name")) return "That pay type name is already in use.";
+      if (msg.includes("pay_period_month")) return "Payroll has already been finalized. Reload the month.";
+      if (msg.includes("estate_one_wage")) return "Only one manual wage is allowed per employee per day.";
       if (msg.includes("users_username_key")) return "That username is already taken.";
       if (msg.includes("uq_payments_supplier_period"))
         return "A statement already exists for this customer and month.";
@@ -159,6 +173,10 @@ export function friendlyError(err: unknown): string {
 }
 
 const DEPENDENT_RECORD_LABELS: Record<string, string> = {
+  payroll_rates: "pay rules",
+  payroll_overrides: "payroll override history",
+  workforce_employees: "employees",
+  workforce_shifts: "work entries",
   tea_stock_reports: "tea stock recordings",
   auction_audit: "auction audit history",
   auction_bundled_dispatch_invoices: "dispatch invoices in a physical dispatch",
@@ -196,7 +214,7 @@ function dependentTable(err: unknown): string | null {
 /** Friendly delete-specific handling, including the dependent record type. */
 export function friendlyDeleteError(err: unknown): string {
   const code = (err as { code?: string } | null)?.code;
-  if (code !== "23503") return friendlyError(err);
+  if (code !== "23503" && code !== "23001") return friendlyError(err);
 
   const table = dependentTable(err);
   const label = table ? DEPENDENT_RECORD_LABELS[table] : null;

@@ -1843,6 +1843,7 @@ export const resources: Record<ListResourceKey, ResourceDefinition> = {
   "workforce.performance-templates": workforceCatalogResource("performance-templates", "workforce-performance-templates"),
   "workforce.indicators": workforceCatalogResource("indicators", "workforce-indicators"),
   "workforce.types": workforceResource("types", "employee-types"),
+  "workforce.payTypes": workforceResource("payTypes", "pay-types"),
   "workforce.employees": workforceResource("employees", "employees"),
   "workforce.shifts": workforceResource("shifts", "work-reporting"),
   "workforce.rates": workforceResource("rates", "pay-rules"),

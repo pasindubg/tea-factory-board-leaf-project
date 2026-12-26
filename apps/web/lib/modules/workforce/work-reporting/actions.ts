@@ -35,7 +35,7 @@ export async function saveWorkEntry(month:string,id:string|null,form:FormData|nu
     };
     const start=time("start"),duration=(time("end")-start+1440)%1440,unpaid=number("unpaid",true)??0;
     if(duration<=unpaid||!Number.isInteger(unpaid)) throw new Error("The break must be shorter than the shift.");
-    return {worker_id:workerId,activity_id:activityId,day:workDate,
+    return {...(data.has("pay_type_id")?{pay_type_id:text("pay_type_id")||null}:{}),worker_id:workerId,activity_id:activityId,day:workDate,
       start_min:start,duration,unpaid,measurements,task:text("task")||"Work",
       note:text("note").slice(0,500),wage:number("wage",true)};
   });

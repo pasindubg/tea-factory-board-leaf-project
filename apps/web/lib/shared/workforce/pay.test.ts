@@ -51,3 +51,29 @@ it("uses the selected type ID for pay regardless of name and reporting fields",(
   expect(calculate(worker,{...data,shifts,rates})).toMatchObject({regular:240,overtime:60,net:110000});
   expect(calculate(worker,{...data,shifts} ).net).toBeNull();
 });
+
+const daily={...rate,pay_type_id:"d",base:1500,ot:200};
+const hourly={...rate,pay_type_id:"h",basis:"Hourly" as const,base:300,ot:400};
+const both:Records={...data,employees:[{...worker,pay_type_id:"h"}],rates:[daily,hourly],
+  shifts:[...data.shifts.map(row=>({...row,pay_type_id:"d"})),{...shift,day:"2026-11-02",pay_type_id:"h"}]};
+const change={id:"change",day,worker_id:"w",revision:1,actor_id:"owner",recorded_at:day,
+  reason:"Correction",pay_type_id:"h",wage:null};
+it("pays the same employee by day and by hour on different dates, independently of the current default",()=>{
+  const result=calculate(both.employees[0],both);
+  expect(result.days.map(d=>d.gross)).toEqual([180000,150000]);
+  expect(result.net).toBe(330000);
+  const personal={...hourly,type_id:null,worker_id:"w",base:350};
+  const rates=[...both.rates,personal,{...personal,day:"2026-11-03",base:999}];
+  expect(calculate(worker,{...both,rates}).net).toBe(355000);
+  expect(calculate(worker,{...both,rates,overrides:[change]}).days[0]).toMatchObject({gross:340000,source:"Employee"});
+  expect(calculate(worker,{...both,rates,overrides:[{...change,revision:2,pay_type_id:null},change]}).net).toBe(355000);
+});
+it("blocks ambiguous, conflicting and missing matches without falling back to the wrong basis",()=>{
+  expect(calculate(worker,{...both,shifts:data.shifts}).issue).toBe("Choose a pay type");
+  expect(calculate(worker,{...both,rates:[hourly]}).net).toBeNull();
+  expect(calculate(worker,{...both,shifts:[both.shifts[0],{...shift,pay_type_id:"h"}]}).net).toBeNull();
+});
+it("uses a single override wage across all shifts, with one overtime threshold",()=>{
+  const rates=[...both.rates,{...daily,base:0,pay_type_id:"l",basis:"Ledger" as const}];
+  expect(calculate(worker,{...both,rates,overrides:[{...change,pay_type_id:"l",wage:1250}]}).days[0].gross).toBe(155000);
+});
