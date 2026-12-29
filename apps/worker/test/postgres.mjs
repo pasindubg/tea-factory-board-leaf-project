@@ -16,31 +16,36 @@ const plan = JSON.parse(readFileSync(new URL("../fixtures/plan.json", import.met
 const schema = readFileSync(new URL("../fixtures/replay.sql", import.meta.url), "utf8");
 
 test("isolated PostgreSQL replay", { timeout: 120000 }, async t => {
-  const password = randomUUID();
+  const adminPassword = randomUUID();
   const container = docker("run", "--rm", "-d", "-p", "127.0.0.1::5432", "-e", "POSTGRES_DB=blm_replay",
-    "-e", "POSTGRES_PASSWORD=" + password, "postgres:17");
+    "-e", "POSTGRES_PASSWORD=" + adminPassword,
+    // The worker container shares the database network namespace. Require
+    // password authentication on TCP loopback as well as the published port.
+    "-e", "POSTGRES_INITDB_ARGS=--auth-host=scram-sha-256", "postgres:17");
   t.after(() => docker("stop", "-t", "1", container));
   const port = docker("port", container, "5432/tcp").split(":").at(-1);
-  const url = user => `postgres://${user}:${password}@127.0.0.1:${port}/blm_replay`;
+  const url = (user, password) => `postgres://${user}:${password}@127.0.0.1:${port}/blm_replay`;
   for (let i = 0; i < 50; i++) {
     if (docker("exec", container, "sh", "-c", "pg_isready -h 127.0.0.1 -U postgres || true").includes("accepting")) break;
     await sleep(200);
   }
-  const admin = postgres(url("postgres"), { max: 1 });
+  const admin = postgres(url("postgres", adminPassword), { max: 1 });
   const connections = [admin];
   const stores = [];
   try {
     await admin.unsafe(schema);
     const fixtures = {};
-    for (const key of ["estate","a","b","restricted","revoked","stale","crash","retry","denied","expired","down","superseded","disabled","terminal","image","repeat","rollback"]) {
+    for (const key of ["estate","a","b","restricted","revoked","stale","crash","retry","denied","expired","down","superseded","disabled","terminal","image","repeat","rollback","future"]) {
       const id = randomUUID(), connection = randomUUID(), login = "blm_replay_" + key;
       await admin`insert into replay.factories values (${id},${key})`;
+      const password = randomUUID();
       await admin.unsafe(`create role ${login} login password '${password}' in role blm_replay_runner`);
-      const scoped = postgres(url(login), { max: 1 });
-      const store = openStore(url(login));
+      const dsn = url(login, password);
+      const scoped = postgres(dsn, { max: 1 });
+      const store = openStore(dsn);
       stores.push(store);
       connections.push(scoped);
-      fixtures[key] = { id, connection, login, scoped, store };
+      fixtures[key] = { id, connection, dsn, scoped, store };
       if (key === "estate") continue;
       const config = register(plan, replayMapping);
       await admin`insert into replay.revisions values (${id},${connection},1,${admin.json(config.plan)},${admin.json(config.mapping)})`;
@@ -48,9 +53,17 @@ test("isolated PostgreSQL replay", { timeout: 120000 }, async t => {
         values(${id},${connection},1,${login},true,${key !== "denied"},${!["restricted","disabled"].includes(key)},
           ${!["stale","disabled"].includes(key)},${new Date(Date.now() + (key === "expired" ? -1 : 1) * 3600000)})`;
     }
-    const { a,b,estate,restricted,revoked,stale,crash,retry,denied,expired,down,superseded,disabled,terminal,image,repeat,rollback } = fixtures;
+    const { a,b,estate,restricted,revoked,stale,crash,retry,denied,expired,down,superseded,disabled,terminal,image,repeat,rollback,future } = fixtures;
     const run = (...args) => runDue(args[0], AbortSignal.timeout(10000), ...args.slice(1));
     const samples = claim => normalize(replay(claim.slot, claim.mapping, claim.enabled), claim.mapping, claim.enabled, Date.now());
+
+    await t.test("the container receives only its own credential and TCP requires authentication", async () => {
+      const secrets = Object.values(fixtures).map(f => new URL(f.dsn).password);
+      assert.equal(new Set([adminPassword, ...secrets]).size, secrets.length + 1);
+      const [rule] = await admin`select auth_method from pg_hba_file_rules
+        where type='host' and address='127.0.0.1' order by rule_number limit 1`;
+      assert.equal(rule.auth_method, "scram-sha-256");
+    });
 
     await t.test("no estate binding, module denied, expired credentials or both switches off", async () => {
       const totals = await run([estate.store, denied.store, expired.store, disabled.store]);
@@ -60,7 +73,7 @@ test("isolated PostgreSQL replay", { timeout: 120000 }, async t => {
     });
 
     await t.test("overlap and repeated wakeups produce one fetch per authorized factory, independent consumers", async () => {
-      const peer = openStore(url(a.login));
+      const peer = openStore(a.dsn);
       stores.push(peer);
       const results = await Promise.all([run([a.store, b.store]), run([peer])]);
       assert.equal(results.reduce((n,r) => n + r.fetched, 0), 2);
@@ -78,6 +91,16 @@ test("isolated PostgreSQL replay", { timeout: 120000 }, async t => {
       await assert.rejects(a.scoped`select * from replay.factories`, { code: "42501" });
       await assert.rejects(admin`update replay.bindings set connection_id=${b.connection} where factory_id=${a.id}`);
       await assert.rejects(admin`delete from replay.factories where id=${a.id}`, { code: "23503" });
+    });
+
+    await t.test("a pending source cannot run before its slot even with an earlier retry time", async () => {
+      await admin`insert into replay.runs(factory_id,connection_id,revision,slot,stage,next_at)
+        values(${future.id},${future.connection},1,date_trunc('hour',now())+interval '2 hours','source',now()-interval '1 hour')`;
+      const claim = await future.store.claim();
+      const [row] = await future.scoped`select state,attempts from replay.runs where slot > now()`;
+      assert.ok(claim);
+      assert.equal(row.state, "pending");
+      assert.equal(row.attempts, 0);
     });
 
     await t.test("single consumer, stale lease reclamation and stale token rejection", async () => {
@@ -160,7 +183,7 @@ test("isolated PostgreSQL replay", { timeout: 120000 }, async t => {
         "--cpus", "0.5", "--network", "container:" + container, "-e", "WORKER_ENABLED=true", "-e", "WORKER_REPLAY_URLS",
         process.env.WORKER_TEST_IMAGE, ...args], {
         encoding: "utf8",
-        env: { ...process.env, WORKER_REPLAY_URLS: JSON.stringify([url(image.login).replace(":" + port + "/", ":5432/")]) },
+        env: { ...process.env, WORKER_REPLAY_URLS: JSON.stringify([image.dsn.replace(":" + port + "/", ":5432/")]) },
       }));
       assert.equal(invoke("run-due", "--once").completed, 3);
       assert.equal(invoke("run-due", "--once").claimed, 0);

@@ -27,7 +27,7 @@ WORKER_TEST_IMAGE=blm-worker:replay pnpm --dir apps/worker test:postgres
 The dry-run validates the three [v1 JSON definitions](../apps/worker/fixtures/plan.json)
 and processes one synthetic dryer and two synthetic troughs in memory. It ignores
 all connection settings. The database test creates a disposable PostgreSQL 17
-container on a random loopback port. It creates synthetic logins, runs the image
+container on a random loopback port. It creates separately authenticated synthetic logins, runs the image
 twice against the same schedule, reads scoped health and stops the container.
 Omit WORKER_TEST_IMAGE to exercise the same engine directly in Node. Only the
 test harness has setup credentials. No database server, migration files, operator
@@ -146,7 +146,7 @@ pnpm --dir apps/mobile-api build:node
 Both Node and Vercel preview fixtures returned HTTP 200 for both health routes,
 web login and the mobile root. For Vercel the endpoint verifier ran first,
 followed by the ordinary web and mobile-api builds. No migration script ran.
-The two worker unit tests and all eleven PostgreSQL checks including the
+The two worker unit tests and all thirteen PostgreSQL checks including the
 container passed. PostgreSQL tests used distinct local logins with identical
 sensor names. The estate fixture has no binding. These checks do not establish
 hosted sign-in, customer payroll parity or live authorization. No verified

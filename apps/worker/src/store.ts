@@ -68,6 +68,7 @@ export function openStore(dsn: string) {
       const [row] = await tx`with due as (
         select factory_id,connection_id,slot,stage from replay.runs
         where factory_id=${s.factory} and connection_id=${s.connection} and revision=${s.revision}
+        and slot <= now() and mod(extract(epoch from slot), ${s.interval}::int) = 0
         and attempts < 3 and ((state='pending' and next_at <= now()) or (state='running' and lease_until <= now()))
         order by next_at, slot, stage for update skip locked limit 1
       ) update replay.runs r set state='running', token=${token}, lease_until=clock_timestamp()+interval '30 seconds',
