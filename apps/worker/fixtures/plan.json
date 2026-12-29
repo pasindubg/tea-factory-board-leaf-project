@@ -1,0 +1,24 @@
+{
+  "source": {
+    "version": 1, "kind": "source", "key": "withering-feed",
+    "connector": "gltea.readObservations", "connectionRef": "factory-gltea", "intervalSeconds": 300
+  },
+  "stove": {
+    "version": 1, "kind": "workflow", "key": "stove-monitor",
+    "on": { "source": "withering-feed", "event": "observations.accepted" },
+    "steps": [
+      { "action": "dryer.select", "mappingRef": "stove-sensor" },
+      { "action": "withering.assess", "rulesRef": "approved-stove-rules" },
+      { "action": "stove.saveStatus" }
+    ]
+  },
+  "trough": {
+    "version": 1, "kind": "workflow", "key": "trough-monitor",
+    "on": { "source": "withering-feed", "event": "observations.accepted" },
+    "steps": [
+      { "action": "trough.mapSensors", "mappingRef": "trough-hygrometers" },
+      { "action": "trough.calculateDryMinusWet" },
+      { "action": "trough.saveSeries" }
+    ]
+  }
+}

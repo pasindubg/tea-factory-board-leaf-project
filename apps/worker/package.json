@@ -1,0 +1,21 @@
+{
+  "name": "@tea/worker",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "tsc && node --test test/*.test.mjs",
+    "test:postgres": "tsc && node --test test/postgres.mjs",
+    "start": "node --max-old-space-size=128 dist/cli.js"
+  },
+  "dependencies": {
+    "postgres": "3.4.9",
+    "zod": "4.6.5"
+  },
+  "devDependencies": {
+    "@types/node": "20.19.43",
+    "typescript": "5.9.3"
+  }
+}

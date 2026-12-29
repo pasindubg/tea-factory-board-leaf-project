@@ -2,6 +2,16 @@
 
 Use this file to track changes that matter when hosting or rebuilding the project in a new environment.
 
+## 2026-12-28 — Portable worker replay and opt-in Node hosting
+
+The new @tea/worker package uses locked postgres and zod dependencies. See
+[the worker runbook](PORTABLE_WORKER.md) for the Docker build, synthetic
+PostgreSQL tests, WORKER_ENABLED, WORKER_REPLAY_URLS, rollback and release
+gates. The worker defaults off. No ERP migration or customer grant is added.
+Both Next apps have build:node and start:node scripts, a validated runtime
+mapping and an unauthenticated, non-sensitive /api/health liveness route.
+Vercel continues to own the existing ERP migration and release path.
+
 ## 2026-12-12 — Workspace policy foundation
 
 Migration `0088_workspace_policies` must precede the application rollout. It

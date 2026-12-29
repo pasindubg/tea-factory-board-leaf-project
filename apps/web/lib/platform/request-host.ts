@@ -6,6 +6,15 @@ export function forwardingMatchesHost(h: Pick<Headers, "get">, host: string) {
   const proxyHost = h.get("x-forwarded-host");
   if (proxyHost !== null && proxyHost.toLowerCase() !== host.toLowerCase()) return false;
   const forwarded = h.get("forwarded");
+  if (process.env.BLM_RUNTIME === "node") {
+    const origin = h.get("origin");
+    const proto = h.get("x-forwarded-proto");
+    if (forwarded !== null || h.get("host") !== host || (origin !== null && origin !== `https://${host}`)) return false;
+    // In HTTPS mode the edge must strip client forwarding headers and set its own.
+    return process.env.BLM_PROXY_MODE === "https"
+      ? proxyHost === host && proto === "https"
+      : process.env.BLM_PROXY_MODE === "direct" && (proxyHost === null || proxyHost === host) && (proto === null || proto === "http");
+  }
   if (forwarded === null) return true;
   if (process.env.VERCEL !== "1" || proxyHost !== host || h.get("host") !== host || h.get("x-forwarded-proto") !== "https"
     || forwarded.includes(",")) return false;

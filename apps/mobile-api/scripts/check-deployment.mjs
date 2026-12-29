@@ -1,11 +1,11 @@
 import { readFile } from "node:fs/promises";
 import { setTimeout } from "node:timers/promises";
 import postgres from "postgres";
-import { verifyDeploymentEnv } from "../../web/scripts/verify-deployment-env.mjs";
+import { schemaReady, verifyDeploymentEnv } from "../../web/scripts/verify-deployment-env.mjs";
 
 verifyDeploymentEnv(process.env);
 
-if (process.env.VERCEL_ENV === "production") {
+if (process.env.BLM_DEPLOYMENT_ENV === "production" || process.env.VERCEL_ENV === "production") {
   const journalPath = new URL("../../../packages/db/drizzle/meta/_journal.json", import.meta.url);
   const { entries } = JSON.parse(await readFile(journalPath, "utf8"));
   const required = entries.at(-1);
@@ -16,7 +16,7 @@ if (process.env.VERCEL_ENV === "production") {
       const [row] = await sql`
         select max(created_at) as latest from drizzle.__drizzle_migrations
       `;
-      if (Number(row.latest) >= required.when) break;
+      if (schemaReady(row?.latest, required)) break;
       if (Date.now() >= deadline) {
         throw new Error(`Waiting for the ERP deployment to apply ${required.tag}. Retry after the ERP build succeeds.`);
       }
