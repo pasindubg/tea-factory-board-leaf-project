@@ -1,0 +1,10 @@
+**
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.base.json
+!apps/worker/package.json
+!apps/worker/tsconfig.json
+!apps/worker/src/**
+!apps/worker/fixtures/plan.json
+!apps/worker/test/contracts.test.mjs

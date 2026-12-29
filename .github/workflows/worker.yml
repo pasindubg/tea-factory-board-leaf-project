@@ -1,0 +1,27 @@
+name: Portable worker
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - apps/worker/**
+      - pnpm-lock.yaml
+      - .github/workflows/worker.yml
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: docker build -f apps/worker/Dockerfile -t "blm-worker:$GITHUB_SHA" .
+      - run: docker run --rm --network none --read-only --memory 192m --cpus 0.5 "blm-worker:$GITHUB_SHA" run-due --once --dry-run
+      - run: WORKER_TEST_IMAGE="blm-worker:$GITHUB_SHA" pnpm --dir apps/worker test:postgres

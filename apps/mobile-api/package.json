@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "next dev -p 3001",
     "build": "node scripts/check-deployment.mjs && pnpm run build:interface && next build",
-    "build:interface": "pnpm --dir ../mobile/web exec vite build --base /field/ --outDir ../../mobile-api/public/field --emptyOutDir"
+    "build:interface": "pnpm --dir ../mobile/web exec vite build --base /field/ --outDir ../../mobile-api/public/field --emptyOutDir",
+    "build:node": "BLM_RUNTIME=node node ../web/scripts/node-runtime.mjs build",
+    "start:node": "BLM_RUNTIME=node node ../web/scripts/node-runtime.mjs start"
   },
   "dependencies": {
     "next": "^15.3.0",

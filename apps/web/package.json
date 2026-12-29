@@ -9,7 +9,9 @@
     "typecheck": "tsc --noEmit",
     "test": "TZ=Asia/Colombo vitest run",
     "test:watch": "TZ=Asia/Colombo vitest",
-    "lint": "next lint"
+    "lint": "next lint",
+    "build:node": "BLM_RUNTIME=node node ../web/scripts/node-runtime.mjs build",
+    "start:node": "BLM_RUNTIME=node node ../web/scripts/node-runtime.mjs start"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1134.0",
