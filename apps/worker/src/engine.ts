@@ -18,11 +18,13 @@ export async function runDue(stores: Store[], signal: AbortSignal,
         const c = await store.claim();
         if (!c) { active.delete(store); continue; }
         totals.claimed++;
-        const input = await store.access(c);
-        if (!input) { totals.fenced++; continue; }
-        if (signal.aborted) return totals;
         let result: Sample[] | null = null;
         try {
+          // Invalid stored data follows the same bounded retry path as a
+          // failed consumer. A revoked lease still exits without a write.
+          const input = await store.access(c);
+          if (!input) { totals.fenced++; continue; }
+          if (signal.aborted) return totals;
           if (c.stage === "source") {
             const timeout = AbortSignal.any([signal, AbortSignal.timeout(8000)]);
             const rows = await Promise.race([

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { register, replayMapping as mapping } from "../dist/contracts.js";
-import { normalize, processSamples, replay, shiftDate } from "../dist/observations.js";
+import { normalize, processSamples, readStoredSamples, replay, shiftDate } from "../dist/observations.js";
 import { openStore } from "../dist/store.js";
 
 const plan = JSON.parse(readFileSync(new URL("../fixtures/plan.json", import.meta.url)));
@@ -47,4 +47,37 @@ test("field minimization, equivalent timestamps, quality, signed difference and 
   assert.equal(shiftDate("2026-01-01T17:59:59+05:30"), "2025-12-31");
   assert.equal(shiftDate("2026-01-01T18:00:00+05:30"), "2026-01-01");
   assert.equal(shiftDate("2026-01-02T00:00:00+05:30"), "2026-01-01");
+});
+
+test("stored observations must match their consumer, mapping, row identity, time and quality", () => {
+  const [sample] = normalize([bulb], mapping, stages, slot);
+  const record = { sensor: sample.sensor, source_at: new Date(slot), sample };
+  const read = (row, kind = "trough", active = mapping) => readStoredSamples([row], kind, active);
+  assert.deepEqual(read(record), [sample]);
+  assert.throws(() => read(record, "stove"));
+  assert.throws(() => read(record, "trough", { ...mapping, bulbs: { ...mapping.bulbs, sensors: ["other"] } }));
+  assert.throws(() => read({ ...record, sensor: mapping.bulbs.sensors[1] }));
+  assert.throws(() => read({ ...record, source_at: new Date(slot + 1000) }));
+  assert.throws(() => readStoredSamples(Array(513).fill(record), "trough", mapping));
+  for (const invalid of [
+    null, [], { ...sample, factory_id: "other" }, { ...sample, guidance: 50 }, { ...sample, dry: "31" },
+    { ...sample, wet: Infinity }, { ...sample, dry: null }, { ...sample, dry: 26 }, { ...sample, unit: "F" },
+    { ...sample, quality: "unknown" }, { ...sample, collected: "invalid" }, { ...sample, utc: "invalid" },
+    { ...sample, time: new Date(slot + 1).toISOString() }, { ...sample, collected: new Date(slot - 1).toISOString() },
+  ]) assert.throws(() => read({ ...record, sample: invalid }));
+  const [stove] = normalize([dryer], mapping, stages, slot);
+  const stoveRecord = { ...record, sensor: stove.sensor, sample: stove };
+  assert.deepEqual(read(stoveRecord, "stove"), [stove]);
+  assert.throws(() => read(stoveRecord, "stove", { ...mapping, dryer: { ...mapping.dryer, sensor: "other" } }));
+});
+
+test("stored offsets and flagged readings survive retries without being promoted to fresh data", () => {
+  for (const raw of [
+    [{ ...bulb, time: "2026-01-01T18:00:00+05:30" }], [{ ...bulb, dry: null }], [{ ...bulb, dry: 26 }],
+    [{ ...bulb, dry: -300 }], [bulb, { ...bulb, wet: 20 }], [{ ...bulb, time: new Date(slot + 1000).toISOString() }],
+  ]) {
+    const [sample] = normalize(raw, mapping, stages, slot);
+    const row = { sensor: sample.sensor, source_at: new Date(sample.utc), sample };
+    assert.deepEqual(readStoredSamples([row], "trough", mapping), [sample]);
+  }
 });

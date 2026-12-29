@@ -35,7 +35,7 @@ test("isolated PostgreSQL replay", { timeout: 120000 }, async t => {
   try {
     await admin.unsafe(schema);
     const fixtures = {};
-    for (const key of ["estate","a","b","restricted","revoked","stale","crash","retry","denied","expired","down","superseded","disabled","terminal","image","repeat","rollback","future"]) {
+    for (const key of ["estate","a","b","restricted","revoked","stale","crash","retry","denied","expired","down","superseded","disabled","terminal","image","repeat","rollback","future","corrupt"]) {
       const id = randomUUID(), connection = randomUUID(), login = "blm_replay_" + key;
       await admin`insert into replay.factories values (${id},${key})`;
       const password = randomUUID();
@@ -53,7 +53,7 @@ test("isolated PostgreSQL replay", { timeout: 120000 }, async t => {
         values(${id},${connection},1,${login},true,${key !== "denied"},${!["restricted","disabled"].includes(key)},
           ${!["stale","disabled"].includes(key)},${new Date(Date.now() + (key === "expired" ? -1 : 1) * 3600000)})`;
     }
-    const { a,b,estate,restricted,revoked,stale,crash,retry,denied,expired,down,superseded,disabled,terminal,image,repeat,rollback,future } = fixtures;
+    const { a,b,estate,restricted,revoked,stale,crash,retry,denied,expired,down,superseded,disabled,terminal,image,repeat,rollback,future,corrupt } = fixtures;
     const run = (...args) => runDue(args[0], AbortSignal.timeout(10000), ...args.slice(1));
     const samples = claim => normalize(replay(claim.slot, claim.mapping, claim.enabled), claim.mapping, claim.enabled, Date.now());
 
@@ -154,6 +154,39 @@ test("isolated PostgreSQL replay", { timeout: 120000 }, async t => {
       const second = await run([retry.store]);
       assert.equal(second.fetched, 0);
       assert.equal(second.completed, 1);
+    });
+
+    await t.test("bad stored JSON blocks the whole consumer batch and retries without another fetch", async () => {
+      const c = await corrupt.store.claim();
+      await corrupt.store.finish(c, samples(c));
+      const [row] = await admin`select sensor, sample from replay.observations
+        where factory_id=${corrupt.id} and stage='trough' order by sensor limit 1`;
+      const observed = [];
+      const consume = (stage, rows) => {
+        observed.push(stage);
+        return processSamples(stage, rows);
+      };
+      for (const bad of [{ ...row.sample, extra: "unexpected" }, { ...row.sample, sensor: "unmapped" }]) {
+        await admin`update replay.observations set sample=${admin.json(bad)}
+          where factory_id=${corrupt.id} and sensor=${row.sensor}`;
+        const attempt = await run([corrupt.store], undefined, consume);
+        assert.equal(attempt.failed, 1);
+        assert.equal(attempt.fetched, 0);
+        assert.deepEqual(observed, ["stove"]);
+        const points = await corrupt.scoped`select result from replay.observations where stage='trough'`;
+        assert.equal(points.length, 2);
+        assert.ok(points.every(point => point.result === null));
+        const pending = await admin`update replay.runs set next_at=now()
+          where factory_id=${corrupt.id} and stage='trough' and state='pending' and token is null`;
+        assert.equal(pending.count, 1);
+      }
+      await admin`update replay.observations set sample=${admin.json(row.sample)}
+        where factory_id=${corrupt.id} and sensor=${row.sensor}`;
+      const recovered = await run([corrupt.store], undefined, consume);
+      assert.equal(recovered.fetched, 0);
+      assert.equal(recovered.completed, 1);
+      assert.deepEqual(observed, ["stove", "trough"]);
+      assert.equal((await corrupt.scoped`select * from replay.observations where result is not null`).length, 3);
     });
 
     await t.test("a later slot cannot duplicate an observation or refresh its original timestamp", async () => {

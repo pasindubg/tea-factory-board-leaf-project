@@ -6,15 +6,50 @@ const common = {
   time: z.iso.datetime({ offset: true }), unit,
 };
 const reading = z.number().finite().nullable();
-const row = z.discriminatedUnion("kind", [
-  z.strictObject({ ...common, kind: z.literal("stove"), temperature: reading }),
-  z.strictObject({ ...common, kind: z.literal("trough"), dry: reading, wet: reading }),
-]);
-const batch = z.array(row).max(512);
+const stove = z.strictObject({ ...common, kind: z.literal("stove"), temperature: reading });
+const trough = z.strictObject({ ...common, kind: z.literal("trough"), dry: reading, wet: reading });
+const row = z.discriminatedUnion("kind", [stove, trough]);
+export const maxBatchSize = 512;
+const batch = z.array(row).max(maxBatchSize);
 type Row = z.infer<typeof row>;
 const qualities = ["ok", "missing", "invalid", "reversed", "future", "conflict"] as const;
 type Quality = typeof qualities[number];
-export type Sample = Row & { utc: string; quality: Quality; collected: string };
+const metadata = {
+  utc: z.iso.datetime({ precision: 3 }),
+  collected: z.iso.datetime({ precision: 3 }),
+  quality: z.enum(qualities),
+};
+const storedSample = z.discriminatedUnion("kind", [stove.extend(metadata), trough.extend(metadata)]);
+export type Sample = z.infer<typeof storedSample>;
+
+function mapped(r: Row, mapping: Mapping) {
+  return r.kind === "stove" ? r.sensor === mapping.dryer.sensor : mapping.bulbs.sensors.includes(r.sensor);
+}
+
+export interface StoredObservation {
+  sensor: string;
+  source_at: Date;
+  sample: unknown;
+}
+
+// Treat persisted JSON as untrusted on every attempt. A bad row invalidates
+// its consumer batch so no subset can be published as a successful result.
+export function readStoredSamples(rows: readonly StoredObservation[], kind: Consumer, mapping: Mapping): Sample[] {
+  if (rows.length > maxBatchSize) throw new Error("Oversize stored batch");
+  return rows.map(({ sensor, source_at, sample }) => {
+    const parsed = storedSample.safeParse(sample);
+    if (!parsed.success) throw new Error("Invalid stored observation");
+    const s = parsed.data;
+    // Conflict was detected across multiple readings before deduplication.
+    // All other flags can be checked at the original collection time.
+    if (s.kind !== kind || s.sensor !== sensor || !mapped(s, mapping) || s.unit !== mapping.unit ||
+        s.utc !== source_at.toISOString() || Date.parse(s.time) !== source_at.getTime() ||
+        (s.quality !== "conflict" && s.quality !== quality(s, Date.parse(s.collected)))) {
+      throw new Error("Stored observation does not match its binding or metadata");
+    }
+    return s;
+  });
+}
 
 function quality(r: Row, now: number): Quality {
   if (Date.parse(r.time) > now) return "future";
@@ -33,8 +68,7 @@ export function shiftDate(utc: string) {
 export function normalize(input: unknown, mapping: Mapping, enabled: Consumer[], now: number) {
   const samples = new Map<string, Sample>();
   for (const r of batch.parse(input)) {
-    if (!enabled.includes(r.kind) || (r.kind === "stove"
-      ? r.sensor !== mapping.dryer.sensor : !mapping.bulbs.sensors.includes(r.sensor))) continue;
+    if (!enabled.includes(r.kind) || !mapped(r, mapping)) continue;
     if (r.unit !== mapping.unit) throw new Error("Incompatible unit");
     const utc = new Date(r.time).toISOString();
     const key = [r.kind, r.sensor, utc].join("/");

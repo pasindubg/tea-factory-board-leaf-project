@@ -74,6 +74,10 @@ lag, next attempt and failure counts. Restrict log access to authorized operator
   sensor and UTC source time. A replay cannot update collection time. A failed
   consumer uses stored samples. A crash before source commit may require
   another read. Only committed effects are idempotent.
+- Before processing a stored batch, the worker verifies its strict JSON shape,
+  active sensor mapping, stage, unit, database row identity, timestamp and
+  quality. A malformed batch retries without publishing partial readings,
+  repeating the other consumer or fetching the source again.
 - The analyzer preserves explicit source offsets, UTC time, collection time,
   unit and quality. Shift dates change at 18:00 Colombo. Missing bulbs stay
   null. A reversed difference stays negative. Conflicts within a batch are
@@ -146,7 +150,7 @@ pnpm --dir apps/mobile-api build:node
 Both Node and Vercel preview fixtures returned HTTP 200 for both health routes,
 web login and the mobile root. For Vercel the endpoint verifier ran first,
 followed by the ordinary web and mobile-api builds. No migration script ran.
-The two worker unit tests and all thirteen PostgreSQL checks including the
+The four worker unit tests and all fourteen PostgreSQL checks including the
 container passed. PostgreSQL tests used distinct local logins with identical
 sensor names. The estate fixture has no binding. These checks do not establish
 hosted sign-in, customer payroll parity or live authorization. No verified

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import postgres from "postgres";
 import { register, type Consumer, type Mapping, type Stage } from "./contracts.js";
-import type { Sample } from "./observations.js";
+import { maxBatchSize, readStoredSamples, type Sample, type StoredObservation } from "./observations.js";
 
 interface Scope {
   factory: string;
@@ -95,10 +95,14 @@ export function openStore(dsn: string) {
 
   async function access(c: Claim) {
     return owned(c, async (tx, s) => {
-      const rows = c.stage === "source" ? [] : await tx`
-        select sample from replay.observations where factory_id=${s.factory} and connection_id=${s.connection}
-          and revision=${s.revision} and slot=${new Date(c.slot)} and stage=${c.stage} order by source_at`;
-      return { mapping: s.mapping, enabled: s.enabled, samples: rows.map(r => r.sample as Sample) };
+      const { mapping, enabled } = s;
+      if (c.stage === "source") return { mapping, enabled, samples: [] };
+      const rows = await tx<StoredObservation[]>`
+        select sensor, source_at, sample from replay.observations
+        where factory_id=${s.factory} and connection_id=${s.connection}
+          and revision=${s.revision} and slot=${new Date(c.slot)} and stage=${c.stage}
+        order by source_at limit ${maxBatchSize + 1}`;
+      return { mapping, enabled, samples: readStoredSamples(rows, c.stage, mapping) };
     });
   }
 
