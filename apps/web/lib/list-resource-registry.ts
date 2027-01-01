@@ -431,6 +431,27 @@ export const resources: Record<ListResourceKey, ResourceDefinition> = {
       };
     },
   },
+  "automations.processes": {
+    moduleKey: "scheduled-automations",
+    parse: parseNoParams,
+    search: {columns:{
+      label: {column:"label",mode:"contains"},
+      enabled: {column:"enabled",mode:"equals"},
+      interval: {column:"interval_minutes",mode:"equals"},
+      sourceAt: {column:"source_at",mode:"day"},
+    }},
+    async load({supabase,profile},_params,search) {
+      const {data,error} = await search.apply(supabase.from("automation_processes")
+        .select("id,label,program_key,enabled,interval_minutes,revision,source_at,latest,last_failure_at")
+        .eq("factory_id",profile.factory_id)).order("label");
+      if (error) return {ok:false,error:friendlyError(error)};
+      return {ok:true,rows:(data ?? []).map(row=>({
+        id:row.id,label:row.label,program:row.program_key,enabled:row.enabled,
+        interval:row.interval_minutes,revision:row.revision,sourceAt:row.source_at,
+        failed:!!row.last_failure_at,latest:row.latest,
+      }))};
+    },
+  },
   /**
    * Every background job run for this factory, newest first.
    *

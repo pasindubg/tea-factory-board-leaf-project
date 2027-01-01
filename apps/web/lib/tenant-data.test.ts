@@ -36,7 +36,7 @@ function fakeClient(singleResult?: { data: unknown; error: unknown }) {
   };
   const scoped = withTenantDataScope(client as never, {
     factoryId: "factory-1",
-    actorUserId: "user-1", modules: ["auction", "leaf-handling", "production"],
+    actorUserId: "user-1", modules: ["auction", "leaf-handling", "production", "scheduled-automations"],
   });
   return { scoped, queries };
 }
@@ -66,6 +66,19 @@ describe("tenant data boundary", () => {
       { name: "eq", args: ["factory_id", "factory-1"] },
       { name: "eq", args: ["id", "collector-1"] },
     ]);
+  });
+
+  it("scopes automation updates without writing immutable ownership or readings", () => {
+    const { scoped, queries } = fakeClient();
+    const table = scoped.from("automation_processes");
+    table.update({ enabled: true, interval_minutes: 5 }).eq("id", "process-1");
+    expect(queries.get("automation_processes")?.operations).toEqual([
+      { name: "update", args: [{ enabled: true, interval_minutes: 5 }] },
+      { name: "eq", args: ["factory_id", "factory-1"] },
+      { name: "eq", args: ["id", "process-1"] },
+    ]);
+    expect(() => table.update({ factory_id: "factory-2" })).toThrow();
+    expect(() => table.update({ latest: {} })).toThrow();
   });
 
   it("scopes shared deletes and factory-root reads", async () => {

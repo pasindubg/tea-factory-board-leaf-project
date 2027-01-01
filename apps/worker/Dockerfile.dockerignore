@@ -7,4 +7,4 @@
 !apps/worker/tsconfig.json
 !apps/worker/src/**
 !apps/worker/fixtures/plan.json
-!apps/worker/test/contracts.test.mjs
+!apps/worker/test/*.test.mjs

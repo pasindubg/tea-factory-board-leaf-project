@@ -343,6 +343,18 @@ export type AuctionReprintOverviewListRow = {
 };
 
 /** One background job run, for the BLM Cloud overview. */
+export type AutomationProcessRow = {
+  id: string;
+  label: string;
+  program: string;
+  enabled: boolean;
+  interval: number;
+  revision: string;
+  sourceAt: string | null;
+  failed: boolean;
+  latest: unknown;
+};
+
 export type BackgroundJobListRow = {
   id: string;
   jobKey: string;
@@ -628,6 +640,7 @@ export type ListResourceContracts = {
   "auction.sales-side-list": { params: undefined; row: AuctionSalesSideListRow };
   "auction.documents-side-list": { params: undefined; row: AuctionDocumentSideListRow };
   "auction.eligible-broker-invoices": { params: undefined; row: AuctionEligibleBrokerInvoiceListRow };
+  "automations.processes": { params: undefined; row: AutomationProcessRow };
   "framework.background-jobs": { params: undefined; row: BackgroundJobListRow };
   "leaf.suppliers": { params: undefined; row: SupplierListRow };
   "leaf.collectors": { params: undefined; row: CollectorListRow };
@@ -713,6 +726,7 @@ export const LIST_RESOURCE_KEYS = [
   "users.devices",
   "leaf.weighings",
   "framework.search-state",
+  "automations.processes",
   "framework.background-jobs",
 ] as const satisfies readonly (keyof ListResourceContracts)[];
 

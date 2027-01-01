@@ -2,12 +2,13 @@ import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { Building2, Users, Blocks } from "lucide-react";
 import { directory } from "@/lib/platform/businesses";
-import { subscriptions } from "@/lib/platform/subscriptions";
+import { automationAccess, subscriptions } from "@/lib/platform/subscriptions";
 import { products, productCatalog, productEnabled } from "@/lib/platform/products";
-import { changeModule, logout } from "./actions";
+import { changeAutomation, changeModule, logout } from "./actions";
 import { BusinessForm } from "./business-form";
 
 const messages = new Map([
+  ["automation", "Automation access updated."],
   ["1", "Module settings saved."], ["create", "Business and first owner created."],
   ["add", "Owner added."], ["rename", "Business renamed."],
   ["username", "Username changed. Existing sessions revoked."],
@@ -21,6 +22,8 @@ export default async function Platform({ searchParams }: { searchParams: Promise
   const { businesses, owners } = await directory(query.workspace);
   const business = businesses.find(b => b.slug === query.workspace);
   const grants = business && (await subscriptions()).find(row => row.slug === business.slug);
+  const processes = business?.active && grants?.modules.includes("scheduled-automations")
+    ? await automationAccess(business.slug) : null;
   const message = messages.get(query.saved ?? "");
   return <main key={randomUUID()} className="mx-auto max-w-6xl space-y-7 px-5 py-8">
     <header className="flex items-center justify-between gap-3">
@@ -73,7 +76,9 @@ export default async function Platform({ searchParams }: { searchParams: Promise
               <input type="hidden" name="workspace" value={business.slug}/>
               <input type="hidden" name="product" value={key}/>
               <div><h3 className="font-semibold">{productCatalog[key].name} <span className={enabled ? "text-sm text-[var(--md-primary)]" : "text-sm opacity-60"}>· {status}</span></h3>
-                <p className="mt-1 text-sm opacity-80">{productCatalog[key].detail}</p></div>
+                <p className="mt-1 text-sm opacity-80">{productCatalog[key].detail}</p>
+                {key === "scheduled-automations" && enabled && <p className="mt-1 text-sm">Disabling removes all process grants and their latest results.</p>}
+              </div>
               <button disabled={!business.active} name="action" value={granted ? "disable" : "enable"}
                 className="rounded-lg border px-4 py-2 text-sm font-medium disabled:opacity-40">
                 {granted ? "Disable" : "Enable"}
@@ -81,6 +86,20 @@ export default async function Platform({ searchParams }: { searchParams: Promise
             </form>;
           })}
         </section>
+        {processes && <section className={card}>
+          <h2 className={heading}>Automation Processes</h2>
+          <p className="mt-2 text-sm opacity-80">Grant access here. The business owner sets the schedule. Revoking access clears the latest result.</p>
+          {!processes.length && <p className="mt-4 text-sm">No deployed programs are available for this business.</p>}
+          {processes.map(process => <form key={process.key} action={changeAutomation}
+            className="mt-4 flex items-center justify-between gap-3 border-t pt-4">
+            <input type="hidden" name="workspace" value={business.slug}/>
+            <input type="hidden" name="program" value={process.key}/>
+            <label className="font-medium">{process.label} · {process.assigned ? "Assigned" : "Available"}</label>
+            <button className="rounded-lg border px-4 py-2 text-sm font-medium" name="action" value={process.assigned ? "revoke" : "grant"}>
+              {process.assigned ? "Revoke" : "Grant access"}
+            </button>
+          </form>)}
+        </section>}
       </div> : <section className={card}><h2 className={heading}><Building2 size={20}/>{businesses.length ? "Select a business" : "Create your first business"}</h2>
         <p className="mt-2 text-sm">Manage owner sign-in details and the modules available to each business.</p></section>}
     </div>

@@ -28,6 +28,7 @@ export const tableProducts = {
   workforce_pay_types: "payroll", payroll_overrides: "payroll", payroll_periods: "payroll",
   workforce_types:"employees", workforce_employees: "employees", workforce_shifts: "employees", payroll_rates: "payroll", payroll_adjustments: "payroll",
   tea_stock_reports: "production",
+  automation_processes: "scheduled-automations",
   auction_audit: "auction", auction_bundled_dispatch_invoices: "auction", auction_bundled_dispatches: "auction",
   auction_dispatch_lot_checks: "auction", auction_dispatch_bags: "auction", auction_dispatch_bag_events: "auction",
   auction_grade_aliases: "auction", auction_grades: "auction", auction_lots: "auction", auction_lot_sales: "auction",

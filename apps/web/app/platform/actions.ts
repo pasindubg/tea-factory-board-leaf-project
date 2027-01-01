@@ -6,7 +6,7 @@ import { redirect, unstable_rethrow } from "next/navigation";
 import { signInWithPassword, signOut } from "@/lib/neon/auth";
 import { sessionFromSetCookie, cookieForSession } from "@/lib/neon/session-cookie";
 import { platformCookie, platformLoginAllowed, verifyOperator } from "@/lib/platform/session";
-import { updateSubscription } from "@/lib/platform/subscriptions";
+import { changeAutomationAccess, updateSubscription } from "@/lib/platform/subscriptions";
 
 export async function login(form: FormData) {
   const email = String(form.get("email") ?? "").trim().toLowerCase();
@@ -45,6 +45,11 @@ export async function logout() {
   store.delete(platformCookie);
   if (session) await signOut(cookieForSession(session));
   redirect("/platform/login");
+}
+
+export async function changeAutomation(form: FormData) {
+  const slug = await changeAutomationAccess(form);
+  redirect("/platform?workspace=" + encodeURIComponent(slug) + "&saved=automation");
 }
 
 export async function changeModule(form: FormData) {

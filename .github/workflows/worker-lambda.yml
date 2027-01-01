@@ -41,6 +41,9 @@ jobs:
           package-manager-cache: false
       - run: pnpm --filter @tea/worker install --frozen-lockfile --ignore-scripts
       - run: pnpm --dir apps/worker test
+      - name: Check the production package without deploying it
+        if: github.event_name == 'pull_request'
+        run: bash apps/worker/lambda/package-production.sh
       - id: package
         run: bash apps/worker/lambda/package.sh
       - name: Require manual dispatch for the first deployment

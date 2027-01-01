@@ -7,6 +7,7 @@ export const productCatalog = {
   production: { name: "Production", detail: "Stock recording and reports" },
   "employees": { name: "Workforce Management", detail: "Employee records, configurable activities, time reporting and performance" },
   payroll: { name: "Payroll Management", detail: "Requires Workforce Management. Rates, overtime, adjustments and statements" },
+  "scheduled-automations": { name: "Scheduled Automations", detail: "Run the automation processes assigned to this business" },
   accounts: { name: "Accounts", detail: "Reserved for future accounting features" },
 } satisfies Record<Entitlement, { name: string; detail: string }>;
 

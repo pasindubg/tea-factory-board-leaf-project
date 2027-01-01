@@ -78,6 +78,82 @@ workflow again. Keep the five-minute schedule off until live collection and
 tenant authorization are ready. Live readings must not accumulate in Neon.
 Only actual firewood insertion timestamps may be recorded for that feature.
 
+## Scheduled Automations
+
+The production worker runs separately from the on-demand preview. The preview
+Lambda uses in-memory fixtures. The production Lambda reads the authorized
+Kumudu Tea Factory shift from GLTea and updates one record per factory and
+program. EventBridge Scheduler wakes the function every five minutes. Owners
+choose an interval from 5 to 60 minutes in five-minute steps. Lambda checks
+the enabled flag and due time in Neon before logging in to GLTea. Vercel
+reads the latest result through the signed-in owner's tenant session.
+
+### First deployment
+
+1. In BLMCloud, open CloudFormation in Mumbai (`ap-south-1`). Create a
+   standard stack named `blm-automations-live` from
+   [production-stack.yaml](../apps/worker/lambda/production-stack.yaml).
+   The template uses the GitHub OIDC provider from the preview stack.
+   Keep rollback and validation enabled. Review the IAM roles and acknowledge
+   IAM creation. Wait for CREATE_COMPLETE. The schedule starts disabled.
+2. Copy the stack output `GitHubProductionRoleArn` to the GitHub Actions
+   repository variable `AWS_AUTOMATION_ROLE_ARN`. Keep the preview role
+   separate. After release, manually run **BLM production automations** on
+   `blm-cloud-release` and check the deployment hash in its summary. Later
+   pushes to that branch touching worker TypeScript or the production handler
+   deploy automatically. The workflow packages the code and does not invoke
+   the production function.
+3. Verify the Vercel production build applied migration
+   `0101_scheduled_automations`. Confirm Kumudu's factory UUID using the
+   production workspace record. Check that the business is active and eligible
+   under its existing security policies. A workspace requiring MFA or device
+   approval will deny this service identity. Keep those protections in place.
+4. Provision a separate Neon login via SQL with a generated password. Use
+   `blm_run_<32 lowercase hex digits of the factory UUID>_gltea` as the
+   login. Use the production database only. Never grant the login membership
+   in neon_superuser, authenticated, or a platform role. For example, in a
+   private psql session as the provisioning administrator, substitute the
+   correct identifier and use the interactive password prompt.
+
+   ```sql
+   CREATE ROLE blm_run_FACTORYHEX_gltea LOGIN INHERIT NOCREATEDB NOCREATEROLE
+     NOBYPASSRLS IN ROLE blm_automation_runner;
+   \password blm_run_FACTORYHEX_gltea
+   ```
+
+5. Set `BLM_AUTOMATION_DEPLOYMENTS` on Vercel **Production** only, replacing
+   both placeholders with the verified factory identifiers. This catalog is
+   server-side metadata. Deploy the updated environment. If an installation
+   uses `BLM_WORKSPACES`, include the module in the Kumudu allowlist.
+
+   ```json
+   [{"factoryId":"FACTORY-UUID","key":"gltea-kumudu","label":"Kumudu GLTea sensors","login":"blm_run_FACTORYHEX_gltea"}]
+   ```
+
+6. In AWS Lambda, open `blm-automations-production` → Configuration →
+   Environment variables. Set `GLTEA_USERNAME` and `GLTEA_PASSWORD` privately
+   for the read-only GLTea account. Set `BLM_AUTOMATION_DATABASE_URL` to the
+   direct production Neon connection for the restricted login with URL-encoded
+   password and TLS. Set `BLM_AUTOMATION_MODE` to `production`. The deployment
+   role can read Lambda configuration. Limit access to trusted release maintainers.
+7. In the platform account, select Kumudu, enable **Scheduled Automations**
+   and grant **Kumudu GLTea sensors** under **Automation Processes**. As the
+   Kumudu owner, open **BLM Cloud → Scheduled Automations**, edit the assigned
+   process, select **Enabled** and save **5** minutes.
+8. With the AWS schedule still disabled, run a single Lambda console test
+   using `{}`. Confirm `updated` and compare the source time, Dryer 2 and
+   six hygrometers with GLTea. Refresh the owner's list to see the latest
+   data. Confirm a different business cannot see or run this process. Then
+   enable `blm-automations-every-5-minutes` in EventBridge Scheduler, group
+   `blm-automations-production`. Verify a second scheduled run. An unchanged
+   source timestamp preserves the previous reading.
+
+Pause in BLM Cloud to stop a process. Revoking the process deletes its current
+result. Removing the module revokes all its process grants. Disable the AWS
+schedule for a global stop. Recheck the schedule and Lambda code after a stack
+update. Each additional program requires a reviewed handler and its own
+business-specific runner identity. Catalog changes alone do not revoke grants.
+
 ## Security and execution
 
 This is a replay implementation. The [fixture DDL](../apps/worker/fixtures/replay.sql)

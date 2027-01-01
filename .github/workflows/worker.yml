@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - apps/worker/**
+      - packages/db/drizzle/0101_scheduled_automations.sql
       - pnpm-lock.yaml
       - .github/workflows/worker.yml
 permissions:

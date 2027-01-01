@@ -708,6 +708,13 @@
       "when": 1798302443219,
       "tag": "0100_same_day_work",
       "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1798827260844,
+      "tag": "0101_scheduled_automations",
+      "breakpoints": true
     }
   ]
 }
