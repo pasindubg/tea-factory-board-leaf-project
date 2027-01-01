@@ -3,7 +3,7 @@ name: BLM Lambda preview
 on:
   pull_request:
     branches: [main]
-    paths: &worker_paths
+    paths:
       - apps/worker/**
       - .github/workflows/worker-lambda.yml
       - tsconfig.base.json
@@ -13,7 +13,9 @@ on:
       - .npmrc
   push:
     branches: [main]
-    paths: *worker_paths
+    paths:
+      - apps/worker/src/**/*.ts
+      - apps/worker/lambda/index.mjs
   workflow_dispatch:
 
 permissions:

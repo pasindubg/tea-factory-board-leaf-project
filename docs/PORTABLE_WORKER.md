@@ -58,9 +58,10 @@ the Docker CLI remain separate entry points.
    with that value. Use the project's role ARN.
 4. The merge introducing this workflow builds and tests only. Run **Actions →
    BLM Lambda preview → Run workflow** on main for the first deployment.
-   Subsequent pushes to main touching the
-   worker, workflow or shared build inputs run automatically. Pull requests
-   only build and test. Without the variable, the workflow skips deployment.
+   Later pushes to main deploy automatically only for TypeScript changes under
+   `apps/worker/src/` or changes to `apps/worker/lambda/index.mjs`. Use manual
+   dispatch for changes to fixtures, dependencies or packaging alone. Pull
+   requests only build and test. Without the variable, deployment is skipped.
 5. Check the job summary for the verified commit. The workflow checks the
    deployed code hash and invokes the function. Expect
    `{"synthetic":true,"dryRun":true,"stove":1,"trough":2}`.
