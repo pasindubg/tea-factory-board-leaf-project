@@ -2,6 +2,14 @@
 
 Use this file to track changes that matter when hosting or rebuilding the project in a new environment.
 
+## 2027-01-01 — AWS Lambda worker preview
+
+The [Lambda preview](PORTABLE_WORKER.md#aws-lambda-preview) uses Node.js 24 in
+Mumbai. GitHub Actions packages the in-memory dry run and uses a short-lived
+OIDC session to update one function. Set the repository variable
+`AWS_WORKER_ROLE_ARN` after creating the preview stack. No credentials,
+database, scheduler or extra package dependencies are required.
+
 ## 2026-12-28 — Portable worker replay and opt-in Node hosting
 
 The new @tea/worker package uses locked postgres and zod dependencies. See

@@ -1,0 +1,85 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: BLM Cloud synthetic worker preview and GitHub Actions deployment role.
+Parameters:
+  ExistingGitHubProvider:
+    Type: String
+    Default: 'false'
+    AllowedValues: ['true', 'false']
+    Description: Set true only if this AWS project already has the GitHub OIDC provider with audience sts.amazonaws.com.
+Conditions:
+  CreateGitHubProvider: !Equals [!Ref ExistingGitHubProvider, 'false']
+Resources:
+  GitHubProvider:
+    Type: AWS::IAM::OIDCProvider
+    Condition: CreateGitHubProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+  PreviewLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/blm-cloud-worker-preview
+      RetentionInDays: 7
+  ExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: PreviewLogsOnly
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt PreviewLogs.Arn
+  Preview:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: blm-cloud-worker-preview
+      Runtime: nodejs24.x
+      Architectures: [x86_64]
+      Handler: index.handler
+      MemorySize: 512
+      Timeout: 30
+      Role: !GetAtt ExecutionRole.Arn
+      Code:
+        ZipFile: |
+          exports.handler = async () => ({ status: "awaiting-github-deployment" });
+  DeploymentRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: sts:AssumeRoleWithWebIdentity
+            Principal:
+              Federated: !If
+                - CreateGitHubProvider
+                - !Ref GitHubProvider
+                - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:repository_id: '1267152224'
+                token.actions.githubusercontent.com:sub:
+                  - repo:pasindubg/tea-factory-board-leaf-project:ref:refs/heads/main
+                  - repo:pasindubg@84338547/tea-factory-board-leaf-project@1267152224:ref:refs/heads/main
+      Policies:
+        - PolicyName: DeployAndTestPreviewOnly
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [lambda:GetFunctionConfiguration, lambda:UpdateFunctionCode, lambda:InvokeFunction]
+                Resource: !GetAtt Preview.Arn
+Outputs:
+  GitHubDeployRoleArn:
+    Value: !GetAtt DeploymentRole.Arn
+  PreviewFunctionArn:
+    Value: !GetAtt Preview.Arn

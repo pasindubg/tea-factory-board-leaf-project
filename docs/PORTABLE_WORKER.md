@@ -33,6 +33,50 @@ Omit WORKER_TEST_IMAGE to exercise the same engine directly in Node. Only the
 test harness has setup credentials. No database server, migration files, operator
 passwords, ERP secrets, browser sessions or vendor client ship in the image.
 
+## AWS Lambda preview
+
+The preview uses the same synthetic dry run as the CLI. It ignores the
+invocation payload and only packages the validation and processing modules,
+fixture and Zod. It needs no GLTea, Neon or ERP credentials. AWS Lambda and
+the Docker CLI remain separate entry points.
+
+1. In the BLMCloud project console, select Mumbai (`ap-south-1`). In
+   CloudFormation, choose **Create stack** with a new resource and upload
+   [preview-stack.yaml](../apps/worker/lambda/preview-stack.yaml). Use
+   `blm-worker-preview` as the stack name. Keep `ExistingGitHubProvider`
+   false on a new account. Set it to true only if the project's IAM identity
+   providers already include `token.actions.githubusercontent.com` with
+   audience `sts.amazonaws.com`.
+2. Review the resources, acknowledge IAM creation and submit. The stack
+   creates a placeholder function, a log group with seven-day retention, a
+   logging role and a deployment role. The latter trusts GitHub OIDC from
+   this repository's main branch and can only read the preview configuration,
+   update its code and invoke it. The stack creates no schedule or public URL.
+3. Once the stack reaches `CREATE_COMPLETE`, copy `GitHubDeployRoleArn`
+   from **Outputs**. In GitHub, under **Settings → Secrets and variables →
+   Actions → Variables**, add the repository variable `AWS_WORKER_ROLE_ARN`
+   with that value. Use the project's role ARN.
+4. The merge introducing this workflow builds and tests only. Run **Actions →
+   BLM Lambda preview → Run workflow** on main for the first deployment.
+   Subsequent pushes to main touching the
+   worker, workflow or shared build inputs run automatically. Pull requests
+   only build and test. Without the variable, the workflow skips deployment.
+5. Check the job summary for the verified commit. The workflow checks the
+   deployed code hash and invokes the function. Expect
+   `{"synthetic":true,"dryRun":true,"stove":1,"trough":2}`.
+
+To test locally, use Node.js 24 and run `pnpm --dir apps/worker test` followed
+by `bash apps/worker/lambda/package.sh`. The script verifies the extracted
+package locally. No manual worker upload is needed.
+
+To stop deployments, remove the repository variable. To roll back, revert the
+worker change through a pull request to main. For a failed verification after
+upload, inspect the deployed code before retrying. The workflow does not
+automatically roll back. If a stack update restores the placeholder, run the
+workflow again. Keep the five-minute schedule off until live collection and
+tenant authorization are ready. Live readings must not accumulate in Neon.
+Only actual firewood insertion timestamps may be recorded for that feature.
+
 ## Security and execution
 
 This is a replay implementation. The [fixture DDL](../apps/worker/fixtures/replay.sql)
