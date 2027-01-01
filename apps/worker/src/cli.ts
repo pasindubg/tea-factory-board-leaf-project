@@ -1,18 +1,11 @@
-import { readFileSync } from "node:fs";
-import { register, replayMapping } from "./contracts.js";
-import { normalize, processSamples, replay } from "./observations.js";
+import { runDryRun } from "./dry-run.js";
 import { runDue } from "./engine.js";
 import { openStore } from "./store.js";
 
 async function main() {
   const args = process.argv.slice(2).join(" ");
   if (args === "run-due --once --dry-run") {
-    const { mapping } = register(JSON.parse(readFileSync(new URL("../fixtures/plan.json", import.meta.url), "utf8")), replayMapping);
-    const slot = Date.parse("2026-01-01T12:30:00Z");
-    const stages = ["stove", "trough"] as const;
-    const samples = normalize(replay(slot, mapping, [...stages]), mapping, [...stages], slot);
-    const sizes = stages.map(stage => processSamples(stage, samples.filter(s => s.kind === stage)).length);
-    console.log(JSON.stringify({ synthetic: true, dryRun: true, stove: sizes[0], trough: sizes[1] }));
+    console.log(JSON.stringify(runDryRun()));
     return;
   }
   if (args !== "run-due --once" && args !== "health") throw new Error();
