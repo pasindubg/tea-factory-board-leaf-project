@@ -55,7 +55,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   field_officer: "Field officer",
 };
 
-export type Entitlement = "leaf-handling" | "auction" | "production" | "accounts" | "employees" | "payroll";
+export type Entitlement = "leaf-handling" | "auction" | "production" | "accounts" | "employees" | "payroll" | "scheduled-automations";
 
 export type ModuleGroup = "Employee Management" | "Time & Attendance" | "Performance Analysis" | "Payroll Management" | "Basic Data" | "Leaf Handling" | "Sales Handling" | "Dispatch Handling" | "Index Cycle Management" | "User Handling" | "BLM Cloud";
 // BLM Cloud sits last: it is platform-level operations (background jobs and,
@@ -118,6 +118,7 @@ export const MODULES: readonly ModuleDef[] = [
   { key: "auction-dispatch-detail", href: "/dashboard/auction/new", label: "Dispatch Invoice Details", roles: ["owner", "manager", "accountant"], entitlement: "auction", group: "Dispatch Handling" },
   { key: "auction-bundled-dispatch-details", href: "/dashboard/auction/dispatches/details", label: "Dispatch Details", roles: ["owner", "manager", "accountant"], entitlement: "auction", group: "Dispatch Handling" },
   { key: "auction-warehouses", href: "/dashboard/auction/warehouses", label: "Warehouse Basic Data", roles: ["owner", "manager", "accountant"], entitlement: "auction", group: "Dispatch Handling" },
+  { key: "scheduled-automations", href: "/dashboard/blm-cloud/scheduled-automations", label: "Scheduled Automations", roles: ["owner"], entitlement: "scheduled-automations", group: "BLM Cloud" },
   { key: "background-jobs", href: "/dashboard/blm-cloud/background-jobs", label: "Background jobs", roles: ["owner", "manager"], entitlement: "auction", group: "BLM Cloud" },
   // Owner only: it deletes every auction transaction the factory has recorded.
   { key: "auction-data", href: "/dashboard/blm-cloud/auction-data", label: "Auction data reset & import", roles: ["owner"], entitlement: "auction", group: "BLM Cloud" },
@@ -147,6 +148,7 @@ const page = (key: string, label: string, href: string, group: PageDef["group"],
 export const PAGE_DEFINITIONS: readonly PageDef[] = [
   page("overview", "Overview", "/dashboard", "Personal", "overview", ["owner", "manager", "supervisor", "accountant"]),
   page("personal-settings", "My settings", "/dashboard/settings", "Personal", "personal-settings", ALL_WEB_ROLES),
+  page("scheduled-automations", "Scheduled Automations", "/dashboard/blm-cloud/scheduled-automations", "BLM Cloud", "scheduled-automations", ["owner"]),
   page("background-jobs", "Background jobs", "/dashboard/blm-cloud/background-jobs", "BLM Cloud", "background-jobs", ["owner", "manager"]),
   page("auction-data", "Auction data reset & import", "/dashboard/blm-cloud/auction-data", "BLM Cloud", "auction-data", ["owner"]),
   // Go-live tooling: wipes auction transactions and loads the factory's

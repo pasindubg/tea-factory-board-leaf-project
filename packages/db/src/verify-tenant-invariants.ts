@@ -5,6 +5,10 @@ if (!url) throw new Error("DATABASE_URL is not set");
 const sql = postgres(url, { max: 1, prepare: false });
 
 const INTENTIONAL_OMISSIONS: Record<string, { cmds: string[]; why: string }> = {
+  automation_processes: {
+    cmds: ["INSERT", "DELETE"],
+    why: "Only platform operators can grant or revoke automation processes.",
+  },
   workspace_settings: {
     cmds: ["INSERT", "UPDATE", "DELETE"],
     why: "Provisioning and suspension are platform operations.",

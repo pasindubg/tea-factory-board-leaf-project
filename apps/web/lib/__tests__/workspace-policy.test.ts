@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { workspaceAllows, parsePilotWorkspace, readWorkspace, workspaceMobileFlows } from "../workspace-policy";
 import { MODULES, PAGE_DEFINITIONS } from "../roles";
 import { requireModuleAccess, requirePageAccess, requirePagePermission } from "../profile";
+import { deployedPrograms } from "../platform/automation-catalog";
 import { visibleModules } from "@/lib/platform/visible-modules";
 
 const actor = vi.hoisted(() => vi.fn());
@@ -30,6 +31,17 @@ describe("workspace authorization", () => {
     expect(await readWorkspace(client(row, { code: "42501" }) as never, profile)).toBeNull();
     expect(await readWorkspace(client(null) as never, profile)).toBeNull();
     expect(await readWorkspace(client({ ...row, modules: ["unknown"] }) as never, profile)).toBeNull();
+  });
+
+  it("only offers a deployed program to the factory bound to its runner", () => {
+    const entry = {factoryId: a.factoryId, key: "gltea-kumudu", label: "Kumudu sensors",
+      login: "blm_run_" + a.factoryId.replaceAll("-", "") + "_gltea"};
+    expect(deployedPrograms(JSON.stringify([entry]))).toEqual([entry]);
+    expect(() => deployedPrograms(JSON.stringify([{...entry, factoryId:b.factoryId}]))).toThrow();
+    expect(() => deployedPrograms(JSON.stringify([entry,entry]))).toThrow();
+    expect(() => deployedPrograms(JSON.stringify([{...entry, url:"https://example.com"}]))).toThrow();
+    expect(workspaceAllows({...a, modules:["production"]}, "scheduled-automations")).toBe(false);
+    expect(workspaceAllows({...a, modules:["scheduled-automations"]}, "scheduled-automations")).toBe(true);
   });
 
   it("allows attendance setup independently of payroll", () => {
@@ -67,7 +79,7 @@ describe("workspace authorization", () => {
       error: null,
     }) };
     const workspace = await readWorkspace(result as never, profile);
-    const newDestinations = new Set(MODULES.filter(mod => mod.entitlement === "employees" || mod.entitlement === "payroll").map(mod => mod.key));
+    const newDestinations = new Set(MODULES.filter(mod => mod.entitlement === "employees" || mod.entitlement === "payroll" || mod.entitlement === "scheduled-automations").map(mod => mod.key));
     for (const mod of MODULES) expect(workspaceAllows(workspace, mod.key)).toBe(!newDestinations.has(mod.key));
     for (const page of PAGE_DEFINITIONS) expect(workspaceAllows(workspace, page.moduleKey)).toBe(!newDestinations.has(page.moduleKey));
     expect(workspaceAllows(workspace, "unknown")).toBe(false);

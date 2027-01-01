@@ -1,0 +1,89 @@
+name: BLM production automations
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [blm-cloud-release]
+    paths:
+      - apps/worker/src/**/*.ts
+      - apps/worker/lambda/production.mjs
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    if: github.repository == 'pasindubg/tea-factory-board-leaf-project' && github.ref == 'refs/heads/blm-cloud-release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      ready: ${{ steps.rollout.outputs.ready }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: ${{ github.event_name == 'push' && '0' || '1' }}
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: pnpm --filter @tea/worker install --frozen-lockfile --ignore-scripts
+      - run: pnpm --dir apps/worker test
+      - id: package
+        run: bash apps/worker/lambda/package-production.sh
+      - id: rollout
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == push ]] && ! git cat-file -e "$BEFORE:.github/workflows/worker-automations.yml" 2>/dev/null; then
+            echo "First rollout requires manual dispatch on blm-cloud-release." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.rollout.outputs.ready == 'true'
+        with:
+          name: automations
+          path: ${{ steps.package.outputs.archive }}
+          if-no-files-found: error
+          retention-days: 1
+  deploy:
+    needs: package
+    if: >-
+      github.repository == 'pasindubg/tea-factory-board-leaf-project' &&
+      github.ref == 'refs/heads/blm-cloud-release' &&
+      needs.package.outputs.ready == 'true' && vars.AWS_AUTOMATION_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: blm-automations-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      FUNCTION_NAME: blm-automations-production
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: automations
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_AUTOMATION_ROLE_ARN }}
+          aws-region: ap-south-1
+          role-session-name: automation-${{ github.run_id }}
+          role-duration-seconds: 900
+      - name: Verify production Lambda code
+        run: |
+          set -euo pipefail
+          revision=$(aws lambda get-function-configuration --function-name "$FUNCTION_NAME" --query RevisionId --output text)
+          expected=$(openssl dgst -sha256 -binary automations.zip | openssl base64 -A)
+          aws lambda update-function-code --function-name "$FUNCTION_NAME" --revision-id "$revision" \
+            --zip-file fileb://automations.zip --query CodeSha256 --output text
+          aws lambda wait function-updated --function-name "$FUNCTION_NAME"
+          actual=$(aws lambda get-function-configuration --function-name "$FUNCTION_NAME" --query CodeSha256 --output text)
+          test "$actual" = "$expected"
+          echo "Verified $FUNCTION_NAME in ap-south-1 at $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"

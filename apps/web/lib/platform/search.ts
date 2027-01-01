@@ -67,6 +67,7 @@ const searchProducts: Record<string, "core" | Workspace["modules"][number]> = {
   "dispatch-detail-invoices": "auction",
   "auction-sales-side-list": "auction",
   "auction-documents-side-list": "auction",
+  "automations.processes": "scheduled-automations",
   "framework.background-jobs": "auction",
   "auction.brokers": "auction",
   "auction.marks": "auction",

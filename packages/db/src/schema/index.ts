@@ -56,5 +56,6 @@ export * from "./invoice-prefix-exceptions";
 export * from "./tea-stock-reports";
 
 export * from "./workspaces";
+export * from "./automations";
 export * from "./estate";
 export * from "./workforce";

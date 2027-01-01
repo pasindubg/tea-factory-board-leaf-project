@@ -2,6 +2,16 @@
 
 Use this file to track changes that matter when hosting or rebuilding the project in a new environment.
 
+## 2027-01-02 — Scheduled Automations
+
+Migration 0101 adds a separately granted product, per-business program
+assignments and one current result per assignment. The Vercel builds apply
+the migration through the existing branch-specific process. The new Lambda
+uses Node.js 24, parse5 and tough-cookie. See [Scheduled Automations](PORTABLE_WORKER.md#scheduled-automations)
+for the production function, five-minute scheduler, restricted Neon login,
+Vercel catalog, AWS environment and GitHub Actions variable. The schedule
+starts disabled and newly assigned processes start paused.
+
 ## 2027-01-01 — AWS Lambda worker preview
 
 The [Lambda preview](PORTABLE_WORKER.md#aws-lambda-preview) uses Node.js 24 in

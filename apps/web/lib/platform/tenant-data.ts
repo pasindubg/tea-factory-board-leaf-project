@@ -7,6 +7,7 @@ type Supabase = Awaited<ReturnType<typeof createClient>>;
 type FromBuilder = ReturnType<Supabase["from"]>;
 
 const FACTORY_SCOPED_TABLES = new Set([
+  "automation_processes",
   "auction_audit",
   "auction_bundled_dispatch_invoices",
   "BACKGROUND_JOB_RUNS",
@@ -129,6 +130,15 @@ function scopedFrom(supabase: Supabase, table: TenantTable, scope: TenantScope):
 
       if (property === "update") {
         return (values: unknown, ...args: unknown[]) => {
+          // Process ownership is immutable. Scope the WHERE clause and send
+          // only the columns the tenant role can actually edit.
+          if (table === "automation_processes") {
+            if (!values || typeof values !== "object" || Array.isArray(values) ||
+                Object.keys(values).some(key => key !== "enabled" && key !== "interval_minutes")) {
+              throw new Error("Only automation schedule settings can be updated.");
+            }
+            return applyTenantFilter(Reflect.apply(member, target, [values, ...args]), table, scope);
+          }
           const scopedValues = FACTORY_SCOPED_TABLES.has(table as never)
             ? tenantValues(values, scope.factoryId)
             : values;
